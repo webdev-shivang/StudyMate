@@ -1,0 +1,48 @@
+const connectDB = require("./database");
+const express = require("express");
+const http = require("http");
+const path = require("path");
+
+const { PORT } = require("./config");
+const healthRoutes = require("./routes/health");
+const authRoutes = require("./routes/auth");
+
+
+const app = express();
+const httpServer = http.createServer(app);
+
+// Middleware
+app.use(express.json());
+
+// API routes
+app.use("/api", healthRoutes);
+app.use("/api/auth", authRoutes);
+
+// Handle unknown API endpoints
+app.use("/api", (req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "API endpoint not found"
+    });
+});
+
+// Serve frontend
+app.use(express.static(
+    path.join(__dirname, "../frontend")
+));
+
+async function startServer() {
+    try {
+        await connectDB();
+
+        httpServer.listen(PORT, () => {
+            console.log(`StudyMate server running on port ${PORT}`);
+        });
+
+    } catch (error) {
+        console.error("Failed to start StudyMate:", error.message);
+        process.exit(1);
+    }
+}
+
+startServer();
