@@ -5,8 +5,9 @@ const mongoose = require("mongoose");
 const RoadmapTask = require("../models/RoadmapTask");
 const TaskProgress = require("../models/TaskProgress");
 const StudyRoom = require("../models/StudyRoom");
-const authenticateToken = require("../middleware/auth");
 const Activity = require("../models/Activity");
+
+const authenticateToken = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -24,6 +25,7 @@ router.get("/", async (req, res) => {
             count: tasks.length,
             tasks
         });
+
     } catch (error) {
         console.error("Get roadmap error:", error);
 
@@ -44,6 +46,7 @@ router.get("/topics", async (req, res) => {
             success: true,
             topics: topics.sort()
         });
+
     } catch (error) {
         console.error("Get topics error:", error);
 
@@ -73,6 +76,7 @@ router.get("/topics/:topic", async (req, res) => {
             count: tasks.length,
             tasks
         });
+
     } catch (error) {
         console.error("Get topic tasks error:", error);
 
@@ -113,11 +117,13 @@ router.patch("/progress/:taskId", async (req, res) => {
             });
         }
 
+        // Check previous completion state.
         const existingProgress = await TaskProgress.findOne({
             user: req.userId,
             task: taskId
         });
 
+        // Update or create progress.
         const progress = await TaskProgress.findOneAndUpdate(
             {
                 user: req.userId,
@@ -137,11 +143,50 @@ router.patch("/progress/:taskId", async (req, res) => {
             }
         );
 
+        // Create activity only for a new task completion.
+        if (completed && !existingProgress?.completed) {
+
+            const room = await StudyRoom.findOne({
+                members: req.userId
+            });
+
+            if (room) {
+
+                // Save task completion activity.
+                const activity = await Activity.create({
+                    room: room._id,
+                    user: req.userId,
+                    type: "TASK_COMPLETED",
+                    message: `Completed ${task.title}`,
+                    task: task._id
+                });
+
+                const io = req.app.get("io");
+
+                if (io) {
+
+                    // Populate activity information for frontend.
+                    const populatedActivity = await Activity.findById(
+                        activity._id
+                    )
+                        .populate("user", "displayName")
+                        .populate("task", "title topic difficulty");
+
+                    // Broadcast activity to both room members.
+                    io.to(`study-room:${room._id}`).emit(
+                        "activity:new",
+                        populatedActivity
+                    );
+                }
+            }
+        }
+
         return res.status(200).json({
             success: true,
             message: "Task progress updated",
             progress
         });
+
     } catch (error) {
         console.error("Update progress error:", error);
 
@@ -161,6 +206,7 @@ router.get("/progress/me", async (req, res) => {
         }).populate("task");
 
         const totalTasks = await RoadmapTask.countDocuments();
+
         const completedTasks = progress.filter(
             item => item.completed
         ).length;
@@ -179,6 +225,7 @@ router.get("/progress/me", async (req, res) => {
             },
             progress
         });
+
     } catch (error) {
         console.error("Get my progress error:", error);
 
@@ -243,6 +290,7 @@ router.get("/progress/partner", async (req, res) => {
             },
             progress
         });
+
     } catch (error) {
         console.error("Get partner progress error:", error);
 

@@ -86,15 +86,19 @@ router.patch("/", async (req, res) => {
             currentTopic !== undefined &&
             previousTopic !== user.currentTopic;
 
-        // Record activity only when the user belongs to a room.
+        // Process real-time updates only when something changes.
         if (statusChanged || topicChanged) {
+
             const room = await StudyRoom.findOne({
                 members: req.userId
             });
 
+            // Record activity only when the user belongs to a room.
             if (room) {
+
                 const activities = [];
 
+                // Create status activity.
                 if (statusChanged) {
                     activities.push({
                         room: room._id,
@@ -104,6 +108,7 @@ router.patch("/", async (req, res) => {
                     });
                 }
 
+                // Create topic activity.
                 if (topicChanged) {
                     activities.push({
                         room: room._id,
@@ -115,7 +120,36 @@ router.patch("/", async (req, res) => {
                     });
                 }
 
-                await Activity.insertMany(activities);
+                // Save activities to MongoDB.
+                const savedActivities = await Activity.insertMany(
+                    activities
+                );
+
+                const io = req.app.get("io");
+
+                if (io) {
+
+                    // Broadcast updated study status.
+                    io.to(`study-room:${room._id}`).emit(
+                        "status:updated",
+                        {
+                            user: {
+                                id: user._id,
+                                displayName: user.displayName
+                            },
+                            currentStatus: user.currentStatus,
+                            currentTopic: user.currentTopic
+                        }
+                    );
+
+                    // Broadcast each new activity.
+                    for (const activity of savedActivities) {
+                        io.to(`study-room:${room._id}`).emit(
+                            "activity:new",
+                            activity
+                        );
+                    }
+                }
             }
         }
 
@@ -127,6 +161,7 @@ router.patch("/", async (req, res) => {
                 currentTopic: user.currentTopic
             }
         });
+
     } catch (error) {
         console.error("Update status error:", error);
 
@@ -143,7 +178,10 @@ router.get("/partner", async (req, res) => {
     try {
         const room = await StudyRoom.findOne({
             members: req.userId
-        }).populate("members", "displayName currentStatus currentTopic");
+        }).populate(
+            "members",
+            "displayName currentStatus currentTopic"
+        );
 
         if (!room) {
             return res.status(404).json({
@@ -172,6 +210,7 @@ router.get("/partner", async (req, res) => {
                 currentTopic: partner.currentTopic
             }
         });
+
     } catch (error) {
         console.error("Get partner status error:", error);
 

@@ -36,6 +36,7 @@
         dashboardSection.hidden = false;
 
         currentUser.textContent = `Welcome, ${user.displayName}`;
+        window.connectStudyMateSocket();
     }
 
 
@@ -118,6 +119,7 @@
 
     // Logout
     document.getElementById("logout-button").addEventListener("click", () => {
+        window.disconnectStudyMateSocket();
         sessionStorage.removeItem("token");
 
         showAuth();

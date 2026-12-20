@@ -1,9 +1,12 @@
+
 const connectDB = require("./database");
 const express = require("express");
 const http = require("http");
+const initializeSocket = require("./socket");
 const path = require("path");
 
 const { PORT } = require("./config");
+
 const healthRoutes = require("./routes/health");
 const authRoutes = require("./routes/auth");
 const roomRoutes = require("./routes/rooms");
@@ -27,7 +30,13 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/status", statusRoutes);
 app.use("/api/activity", activityRoutes);
 
-// Handle unknown API endpoints
+// Initialize Socket.IO
+const io = initializeSocket(httpServer);
+
+// Make Socket.IO accessible inside Express routes.
+app.set("io", io);
+
+// Handle unknown API endpoints.
 app.use("/api", (req, res) => {
     res.status(404).json({
         success: false,
@@ -35,11 +44,12 @@ app.use("/api", (req, res) => {
     });
 });
 
-// Serve frontend
+// Serve frontend.
 app.use(express.static(
     path.join(__dirname, "../frontend")
 ));
 
+// Start server.
 async function startServer() {
     try {
         await connectDB();
