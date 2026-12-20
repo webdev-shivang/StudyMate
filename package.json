@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node backend/server.js",
-    "dev": "nodemon backend/server.js"
+    "dev": "nodemon backend/server.js",
+    "seed:roadmap": "node backend/seed/roadmapTasks.js"
   },
   "keywords": [],
   "author": "",

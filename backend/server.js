@@ -7,7 +7,7 @@ const { PORT } = require("./config");
 const healthRoutes = require("./routes/health");
 const authRoutes = require("./routes/auth");
 const roomRoutes = require("./routes/rooms");
-
+const roadmapRoutes = require("./routes/roadmap");
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -19,6 +19,7 @@ app.use(express.json());
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
+app.use("/api/roadmap", roadmapRoutes);
 
 // Handle unknown API endpoints
 app.use("/api", (req, res) => {
