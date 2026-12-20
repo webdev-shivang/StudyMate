@@ -142,18 +142,37 @@
             </div>
           </article>
 
-          <article class="panel chat-panel">
-            <div class="panel-heading">
-              <h2>Conversation</h2>
-              <span class="coming-soon">Coming soon</span>
-            </div>
+          
+<section class="chat-panel">
+    <div class="chat-header">
+        <div>
+            <h2>Study Chat</h2>
+            <p id="chat-partner-status">Connecting...</p>
+        </div>
+    </div>
 
-            <div class="empty-state">
-              <div class="empty-icon">💬</div>
-              <h3>Stay connected</h3>
-              <p>Your private study conversation will appear here.</p>
-            </div>
-          </article>
+    <div id="chat-messages" class="chat-messages">
+        <p class="chat-placeholder">Loading messages...</p>
+    </div>
+
+    <form id="chat-form" class="chat-form">
+        <input
+            type="text"
+            id="chat-input"
+            placeholder="Write a message..."
+            maxlength="2000"
+            autocomplete="off"
+            required
+        />
+
+        <button type="submit" id="chat-send-button">
+            Send
+        </button>
+    </form>
+
+    <p id="chat-error" class="chat-error" role="alert"></p>
+</section>
+
         </section>
 
         <footer class="footer">
@@ -166,6 +185,7 @@
     <script src="/socket.io/socket.io.js"></script>
     <script src="socket-client.js"></script>
     <script src="auth.js"></script>
+    <script src="chat.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

@@ -1,4 +1,4 @@
-
+const Message = require("./models/Message");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 
@@ -97,6 +97,66 @@ function initializeSocket(server) {
                 // Save room information for disconnect handling.
                 socket.data.roomId = roomId;
                 socket.data.userId = userId;
+
+
+                // Handle one-to-one chat messages
+                socket.on("chat:send", async (payload, acknowledge) => {
+                    try {
+                        const content = typeof payload?.content === "string"
+                            ? payload.content.trim()
+                            : "";
+
+                        // Validate message content
+                        if (!content || content.length > 2000) {
+                            return acknowledge?.({
+                                success: false,
+                                message: "Message must contain 1-2000 characters"
+                            });
+                        }
+
+                        // Confirm that the connection has valid room data
+                        if (!socket.data.roomId || !socket.data.userId) {
+                            return acknowledge?.({
+                                success: false,
+                                message: "You are not connected to a study room"
+                            });
+                        }
+
+                        // Save message in MongoDB
+                        const message = await Message.create({
+                            room: socket.data.roomId,
+                            sender: socket.data.userId,
+                            content
+                        });
+
+                        // Populate sender information
+                        const populatedMessage = await Message.findById(message._id)
+                            .populate("sender", "displayName")
+                            .lean();
+
+                        // Broadcast to both room members
+                        io.to(`study-room:${socket.data.roomId}`).emit(
+                            "chat:new",
+                            populatedMessage
+                        );
+
+                        // Confirm successful delivery to sender
+                        acknowledge?.({
+                            success: true,
+                            message: "Message sent successfully",
+                            data: populatedMessage
+                        });
+
+                    } catch (error) {
+                        console.error("Send chat message error:", error);
+
+                        acknowledge?.({
+                            success: false,
+                            message: "Failed to send message"
+                        });
+                    }
+                });
+
 
                 // Join the Socket.IO room.
                 socket.join(socketRoom);

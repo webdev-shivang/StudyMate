@@ -69,6 +69,14 @@
                 })
             );
         });
+
+        socket.on("chat:new", (message) => {
+            window.dispatchEvent(
+                new CustomEvent("studymate:chat", {
+                    detail: message
+                })
+            );
+        });
     }
 
     function disconnectStudyMateSocket() {
