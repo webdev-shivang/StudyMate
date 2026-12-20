@@ -6,6 +6,7 @@ const RoadmapTask = require("../models/RoadmapTask");
 const TaskProgress = require("../models/TaskProgress");
 const StudyRoom = require("../models/StudyRoom");
 const authenticateToken = require("../middleware/auth");
+const Activity = require("../models/Activity");
 
 const router = express.Router();
 
@@ -111,6 +112,11 @@ router.patch("/progress/:taskId", async (req, res) => {
                 message: "Roadmap task not found"
             });
         }
+
+        const existingProgress = await TaskProgress.findOne({
+            user: req.userId,
+            task: taskId
+        });
 
         const progress = await TaskProgress.findOneAndUpdate(
             {
