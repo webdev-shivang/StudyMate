@@ -8,6 +8,9 @@ const healthRoutes = require("./routes/health");
 const authRoutes = require("./routes/auth");
 const roomRoutes = require("./routes/rooms");
 const roadmapRoutes = require("./routes/roadmap");
+const dashboardRoutes = require("./routes/dashboard");
+const statusRoutes = require("./routes/status");
+const activityRoutes = require("./routes/activity");
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -20,6 +23,9 @@ app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/roadmap", roadmapRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/status", statusRoutes);
+app.use("/api/activity", activityRoutes);
 
 // Handle unknown API endpoints
 app.use("/api", (req, res) => {

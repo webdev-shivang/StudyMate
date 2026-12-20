@@ -21,7 +21,21 @@ const userSchema = new mongoose.Schema(
         passwordHash: {
             type: String,
             required: true
+        },
+
+        currentStatus: {
+            type: String,
+            enum: ["Studying", "Taking a Break", "Offline"],
+            default: "Offline"
+        },
+
+        currentTopic: {
+            type: String,
+            trim: true,
+            maxlength: 100,
+            default: ""
         }
+
     },
     {
         timestamps: true
