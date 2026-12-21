@@ -116,17 +116,52 @@
         </section>
 
         <section class="workspace-grid">
+          
           <article class="panel partner-panel">
-            <div class="panel-heading">
-              <h2>Study Partner</h2>
-              <span class="coming-soon">Coming soon</span>
-            </div>
+              <div class="panel-heading">
+                  <h2>Study Partner</h2>
+                  <span class="partner-badge">Your teammate</span>
+              </div>
 
-            <div class="empty-state">
-              <div class="empty-icon">👥</div>
-              <h3>Your study partner awaits</h3>
-              <p>Soon you'll be able to connect with another learner.</p>
-            </div>
+              <div id="partner-content">
+                  <div class="partner-profile">
+                      <div class="partner-avatar" id="partner-avatar">?</div>
+
+                      <div class="partner-info">
+                          <h3 id="partner-name">Loading partner...</h3>
+
+                          <div class="partner-presence">
+                              <span
+                                  id="partner-presence-dot"
+                                  class="status-dot"
+                              ></span>
+                              <span id="partner-presence-text">Checking presence...</span>
+                          </div>
+                      </div>
+                  </div>
+
+                  <div class="partner-study-details">
+                      <div class="partner-detail">
+                          <span class="detail-label">Study Status</span>
+                          <p id="partner-study-status">Loading...</p>
+                      </div>
+
+                      <div class="partner-detail">
+                          <span class="detail-label">Currently Studying</span>
+                          <p id="partner-current-topic">Not specified</p>
+                      </div>
+                  </div>
+              </div>
+
+              <div id="partner-empty-state" class="empty-state" hidden>
+                  <div class="empty-icon">👥</div>
+                  <h3 id="partner-empty-title">No study partner yet</h3>
+                  <p id="partner-empty-message">
+                      Connect with another learner to start studying together.
+                  </p>
+              </div>
+
+              <p id="partner-error" class="chat-error" role="alert"></p>
           </article>
 
           <article class="panel roadmap-panel">
@@ -143,35 +178,35 @@
           </article>
 
           
-<section class="chat-panel">
-    <div class="chat-header">
-        <div>
-            <h2>Study Chat</h2>
-            <p id="chat-partner-status">Connecting...</p>
-        </div>
-    </div>
+          <section class="chat-panel">
+              <div class="chat-header">
+                  <div>
+                      <h2>Study Chat</h2>
+                      <p id="chat-partner-status">Connecting...</p>
+                  </div>
+              </div>
 
-    <div id="chat-messages" class="chat-messages">
-        <p class="chat-placeholder">Loading messages...</p>
-    </div>
+              <div id="chat-messages" class="chat-messages">
+                  <p class="chat-placeholder">Loading messages...</p>
+              </div>
 
-    <form id="chat-form" class="chat-form">
-        <input
-            type="text"
-            id="chat-input"
-            placeholder="Write a message..."
-            maxlength="2000"
-            autocomplete="off"
-            required
-        />
+              <form id="chat-form" class="chat-form">
+                  <input
+                      type="text"
+                      id="chat-input"
+                      placeholder="Write a message..."
+                      maxlength="2000"
+                      autocomplete="off"
+                      required
+                  />
 
-        <button type="submit" id="chat-send-button">
-            Send
-        </button>
-    </form>
+                  <button type="submit" id="chat-send-button">
+                      Send
+                  </button>
+              </form>
 
-    <p id="chat-error" class="chat-error" role="alert"></p>
-</section>
+              <p id="chat-error" class="chat-error" role="alert"></p>
+          </section>
 
         </section>
 
@@ -184,6 +219,7 @@
     <script src="api.js"></script>
     <script src="/socket.io/socket.io.js"></script>
     <script src="socket-client.js"></script>
+    <script src="partner.js"></script>
     <script src="auth.js"></script>
     <script src="chat.js"></script>
     <script src="app.js"></script>
