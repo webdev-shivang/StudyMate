@@ -140,7 +140,7 @@ router.post("/join", async (req, res) => {
                 $addToSet: { members: req.userId }
             },
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );

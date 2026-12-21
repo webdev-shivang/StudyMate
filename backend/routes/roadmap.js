@@ -136,50 +136,58 @@ router.patch("/progress/:taskId", async (req, res) => {
                 }
             },
             {
-                new: true,
+                returnDocument: "after",
                 upsert: true,
                 runValidators: true,
                 setDefaultsOnInsert: true
             }
         );
 
-        // Create activity only for a new task completion.
-        if (completed && !existingProgress?.completed) {
+        
+        const room = await StudyRoom.findOne({
+            members: req.userId
+        });
 
-            const room = await StudyRoom.findOne({
-                members: req.userId
+        const io = req.app.get("io");
+
+        if (room && io) {
+            // Broadcast every progress change, including completion
+            // and uncompletion, to both room members.
+            io.to(`study-room:${room._id}`).emit(
+                "roadmap:progress-updated",
+                {
+                    userId: String(req.userId),
+                    taskId: String(task._id),
+                    completed
+                }
+            );
+        }
+
+        // Create activity only when a task changes
+        // from incomplete to completed.
+        if (completed && !existingProgress?.completed && room) {
+            const activity = await Activity.create({
+                room: room._id,
+                user: req.userId,
+                type: "TASK_COMPLETED",
+                message: `Completed ${task.title}`,
+                task: task._id
             });
 
-            if (room) {
+            if (io) {
+                const populatedActivity = await Activity.findById(
+                    activity._id
+                )
+                    .populate("user", "displayName")
+                    .populate("task", "title topic difficulty");
 
-                // Save task completion activity.
-                const activity = await Activity.create({
-                    room: room._id,
-                    user: req.userId,
-                    type: "TASK_COMPLETED",
-                    message: `Completed ${task.title}`,
-                    task: task._id
-                });
-
-                const io = req.app.get("io");
-
-                if (io) {
-
-                    // Populate activity information for frontend.
-                    const populatedActivity = await Activity.findById(
-                        activity._id
-                    )
-                        .populate("user", "displayName")
-                        .populate("task", "title topic difficulty");
-
-                    // Broadcast activity to both room members.
-                    io.to(`study-room:${room._id}`).emit(
-                        "activity:new",
-                        populatedActivity
-                    );
-                }
+                io.to(`study-room:${room._id}`).emit(
+                    "activity:new",
+                    populatedActivity
+                );
             }
         }
+
 
         return res.status(200).json({
             success: true,

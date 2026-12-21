@@ -61,6 +61,13 @@
         socket.on("chat:new", (message) => {
             window.dispatchEvent(new CustomEvent("studymate:chat", { detail: message }));
         });
+        socket.on("roadmap:progress-updated", data => {
+            window.dispatchEvent(
+                new CustomEvent("studymate:roadmap-progress", {
+                    detail: data
+                })
+            );
+        });
     }
 
     function disconnectStudyMateSocket() {

@@ -249,22 +249,19 @@
         loadRoadmap();
     });
 
-    // Refresh partner progress when a partner completes a task.
-    window.addEventListener("studymate:activity", event => {
-        const activity = event.detail;
+    // Refresh roadmap progress whenever either room member
+    // completes or uncompletes a task.
+    window.addEventListener("studymate:roadmap-progress", event => {
+        const update = event.detail;
 
-        if (
-            authenticated &&
-            activity?.type === "TASK_COMPLETED" &&
-            String(activity.user?._id || activity.user?.id || activity.user) !==
-                getCurrentUserId()
-        ) {
-            loadSummaries()
-                .then(renderTasks)
-                .catch(error => {
-                    elements.error.textContent = error.message;
-                });
-        }
+        if (!authenticated || !update?.taskId) return;
+
+        loadSummaries()
+            .then(renderTasks)
+            .catch(error => {
+                elements.error.textContent = error.message;
+                console.error("Roadmap synchronization error:", error);
+            });
     });
 
     function getCurrentUserId() {
