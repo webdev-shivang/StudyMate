@@ -5,8 +5,7 @@ const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("./config");
 const StudyRoom = require("./models/StudyRoom");
 
-// Tracks active socket connections per room and user.
-// Structure: Map<roomId, Map<userId, socketCount>>
+// Map<roomId, Map<userId, activeSocketCount>>
 const roomPresence = new Map();
 
 function initializeSocket(server) {
@@ -17,23 +16,15 @@ function initializeSocket(server) {
         }
     });
 
-    // Authenticate every socket connection.
     io.use((socket, next) => {
         try {
             const token = socket.handshake.auth?.token;
-
-            if (!token) {
-                return next(new Error("Authentication required"));
-            }
+            if (!token) return next(new Error("Authentication required"));
 
             const decoded = jwt.verify(token, JWT_SECRET);
-
-            if (!decoded.userId) {
-                return next(new Error("Invalid token payload"));
-            }
+            if (!decoded.userId) return next(new Error("Invalid token payload"));
 
             socket.userId = decoded.userId;
-
             next();
         } catch (error) {
             next(new Error("Invalid or expired token"));
@@ -41,159 +32,108 @@ function initializeSocket(server) {
     });
 
     io.on("connection", (socket) => {
+        // Register immediately; room lookup below is asynchronous.
+        socket.on("chat:send", async (payload, acknowledge) => {
+            const ack = typeof acknowledge === "function" ? acknowledge : () => {};
 
-        // Handle disconnection.
+            try {
+                const content = typeof payload?.content === "string"
+                    ? payload.content.trim()
+                    : "";
+
+                if (!content || content.length > 2000) {
+                    return ack({ success: false, message: "Message must contain 1-2000 characters" });
+                }
+
+                const { roomId, userId } = socket.data;
+                if (!roomId || !userId || !socket.rooms.has(`study-room:${roomId}`)) {
+                    return ack({ success: false, message: "Study room connection is not ready" });
+                }
+
+                const message = await Message.create({
+                    room: roomId,
+                    sender: userId,
+                    content
+                });
+
+                const populatedMessage = await Message.findById(message._id)
+                    .populate("sender", "displayName")
+                    .lean();
+
+                if (!populatedMessage) {
+                    return ack({ success: false, message: "Message was saved but could not be retrieved" });
+                }
+
+                io.to(`study-room:${roomId}`).emit("chat:new", populatedMessage);
+                ack({ success: true, message: "Message sent successfully", data: populatedMessage });
+            } catch (error) {
+                console.error("Send chat message error:", error);
+                ack({ success: false, message: "Failed to send message" });
+            }
+        });
+
         socket.on("disconnect", () => {
             const { roomId, userId } = socket.data;
-
-            if (!roomId || !userId) {
-                return;
-            }
+            if (!roomId || !userId) return;
 
             const members = roomPresence.get(roomId);
-
-            if (!members) {
-                return;
-            }
+            if (!members) return;
 
             const count = members.get(userId) || 0;
-
             if (count <= 1) {
                 members.delete(userId);
-
-                io.to(`study-room:${roomId}`).emit(
-                    "presence:updated",
-                    {
-                        userId,
-                        status: "offline"
-                    }
-                );
+                io.to(`study-room:${roomId}`).emit("presence:updated", {
+                    userId,
+                    status: "offline"
+                });
             } else {
                 members.set(userId, count - 1);
             }
 
-            // Remove empty room presence records.
-            if (members.size === 0) {
-                roomPresence.delete(roomId);
-            }
+            if (members.size === 0) roomPresence.delete(roomId);
         });
 
-        // Find the user's study room and join its socket room.
-        async function joinStudyRoom() {
-            try {
-                const room = await StudyRoom.findOne({
-                    members: socket.userId
-                });
+        joinStudyRoom(socket).catch((error) => {
+            console.error("Socket room initialization error:", error);
+            socket.disconnect(true);
+        });
+    });
 
-                // A user without a study room can still connect.
-                if (!room || !socket.connected) {
-                    return;
-                }
+    async function joinStudyRoom(socket) {
+        const room = await StudyRoom.findOne({ members: socket.userId });
 
-                const roomId = room._id.toString();
-                const userId = socket.userId.toString();
-                const socketRoom = `study-room:${roomId}`;
-
-                // Save room information for disconnect handling.
-                socket.data.roomId = roomId;
-                socket.data.userId = userId;
-
-
-                // Handle one-to-one chat messages
-                socket.on("chat:send", async (payload, acknowledge) => {
-                    try {
-                        const content = typeof payload?.content === "string"
-                            ? payload.content.trim()
-                            : "";
-
-                        // Validate message content
-                        if (!content || content.length > 2000) {
-                            return acknowledge?.({
-                                success: false,
-                                message: "Message must contain 1-2000 characters"
-                            });
-                        }
-
-                        // Confirm that the connection has valid room data
-                        if (!socket.data.roomId || !socket.data.userId) {
-                            return acknowledge?.({
-                                success: false,
-                                message: "You are not connected to a study room"
-                            });
-                        }
-
-                        // Save message in MongoDB
-                        const message = await Message.create({
-                            room: socket.data.roomId,
-                            sender: socket.data.userId,
-                            content
-                        });
-
-                        // Populate sender information
-                        const populatedMessage = await Message.findById(message._id)
-                            .populate("sender", "displayName")
-                            .lean();
-
-                        // Broadcast to both room members
-                        io.to(`study-room:${socket.data.roomId}`).emit(
-                            "chat:new",
-                            populatedMessage
-                        );
-
-                        // Confirm successful delivery to sender
-                        acknowledge?.({
-                            success: true,
-                            message: "Message sent successfully",
-                            data: populatedMessage
-                        });
-
-                    } catch (error) {
-                        console.error("Send chat message error:", error);
-
-                        acknowledge?.({
-                            success: false,
-                            message: "Failed to send message"
-                        });
-                    }
-                });
-
-
-                // Join the Socket.IO room.
-                socket.join(socketRoom);
-
-                if (!roomPresence.has(roomId)) {
-                    roomPresence.set(roomId, new Map());
-                }
-
-                const members = roomPresence.get(roomId);
-
-                const previousCount = members.get(userId) || 0;
-
-                members.set(userId, previousCount + 1);
-
-                // Announce online only on the first connection.
-                if (previousCount === 0) {
-                    io.to(socketRoom).emit("presence:updated", {
-                        userId,
-                        status: "online"
-                    });
-                }
-
-                // Send current online members to this socket.
-                const onlineUserIds = [...members.entries()]
-                    .filter(([, count]) => count > 0)
-                    .map(([id]) => id);
-
-                socket.emit("presence:list", onlineUserIds);
-
-            } catch (error) {
-                console.error("Socket connection error:", error);
-                socket.disconnect(true);
-            }
+        if (!room || !socket.connected) {
+            socket.emit("study-room:error", {
+                message: "You are not a member of a study room"
+            });
+            return;
         }
 
-        joinStudyRoom();
-    });
+        const roomId = room._id.toString();
+        const userId = socket.userId.toString();
+        const socketRoom = `study-room:${roomId}`;
+
+        socket.data.roomId = roomId;
+        socket.data.userId = userId;
+        await socket.join(socketRoom);
+        if (!socket.connected) return;
+
+        if (!roomPresence.has(roomId)) roomPresence.set(roomId, new Map());
+        const members = roomPresence.get(roomId);
+        const previousCount = members.get(userId) || 0;
+        members.set(userId, previousCount + 1);
+
+        if (previousCount === 0) {
+            io.to(socketRoom).emit("presence:updated", { userId, status: "online" });
+        }
+
+        const onlineUserIds = [...members.entries()]
+            .filter(([, count]) => count > 0)
+            .map(([id]) => id);
+
+        socket.emit("presence:list", onlineUserIds);
+        socket.emit("study-room:ready", { roomId });
+    }
 
     return io;
 }
