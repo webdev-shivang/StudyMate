@@ -47,6 +47,15 @@
                 },
                 body: JSON.stringify(body)
             });
+        },
+        patch(endpoint, body) {
+            return request(endpoint, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(body)
+            });
         }
     };
 })();

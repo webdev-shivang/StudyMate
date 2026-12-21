@@ -164,17 +164,65 @@
               <p id="partner-error" class="chat-error" role="alert"></p>
           </article>
 
-          <article class="panel roadmap-panel">
-            <div class="panel-heading">
-              <h2>Learning Roadmap</h2>
-              <span class="coming-soon">Coming soon</span>
-            </div>
 
-            <div class="empty-state">
-              <div class="empty-icon">🎯</div>
-              <h3>Your goals start here</h3>
-              <p>A shared DSA roadmap will help you track your progress.</p>
-            </div>
+          <article class="panel roadmap-panel">
+              <div class="panel-heading">
+                  <div>
+                      <h2>DSA Roadmap</h2>
+                      <p class="panel-subtitle">
+                          Learn together, progress individually.
+                      </p>
+                  </div>
+              </div>
+
+              <div class="roadmap-progress-overview">
+                  <div class="roadmap-progress-card">
+                      <span class="detail-label">Your Progress</span>
+                      <h3 id="my-progress-percentage">0%</h3>
+                      <div class="progress-track">
+                          <div
+                              id="my-progress-bar"
+                              class="progress-fill"
+                          ></div>
+                      </div>
+                      <p id="my-progress-count">0 of 12 completed</p>
+                  </div>
+
+                  <div class="roadmap-progress-card">
+                      <span class="detail-label">Partner's Progress</span>
+                      <h3 id="partner-progress-percentage">0%</h3>
+                      <div class="progress-track">
+                          <div
+                              id="partner-progress-bar"
+                              class="progress-fill partner-progress-fill"
+                          ></div>
+                      </div>
+                      <p id="partner-progress-count">0 of 12 completed</p>
+                  </div>
+              </div>
+
+              <div class="roadmap-content">
+                  <div class="roadmap-topics-section">
+                      <h3>Topics</h3>
+
+                      <div id="roadmap-topic-list">
+                          <p>Loading topics...</p>
+                      </div>
+                  </div>
+
+                  <div class="roadmap-tasks-section">
+                      <div class="roadmap-tasks-heading">
+                          <h3 id="roadmap-selected-topic">Select a topic</h3>
+                          <span id="roadmap-task-count"></span>
+                      </div>
+
+                      <div id="roadmap-task-list">
+                          <p>Select a topic to view its problems.</p>
+                      </div>
+                  </div>
+              </div>
+
+              <p id="roadmap-error" class="chat-error" role="alert"></p>
           </article>
 
           
@@ -220,6 +268,7 @@
     <script src="/socket.io/socket.io.js"></script>
     <script src="socket-client.js"></script>
     <script src="partner.js"></script>
+    <script src="roadmap.js"></script>
     <script src="auth.js"></script>
     <script src="chat.js"></script>
     <script src="app.js"></script>
