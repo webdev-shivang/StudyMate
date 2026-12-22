@@ -1,4 +1,5 @@
 const Message = require("./models/Message");
+const StudySession = require("./models/StudySession");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 
@@ -116,6 +117,17 @@ function initializeSocket(server) {
         socket.data.roomId = roomId;
         socket.data.userId = userId;
         await socket.join(socketRoom);
+        const activeSessions = await StudySession.find({
+            user: { $in: room.members },
+            endedAt: null
+        }).select("user");
+
+        for (const session of activeSessions) {
+            socket.emit("session:status-updated", {
+                userId: String(session.user),
+                isStudying: true
+            });
+        }
         if (!socket.connected) return;
 
         if (!roomPresence.has(roomId)) roomPresence.set(roomId, new Map());

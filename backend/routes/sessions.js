@@ -3,11 +3,32 @@ const express = require("express");
 const mongoose = require("mongoose");
 
 const StudySession = require("../models/StudySession");
+const StudyRoom = require("../models/StudyRoom");
 const authenticateToken = require("../middleware/auth");
 
 const router = express.Router();
 
 router.use(authenticateToken);
+
+async function broadcastSessionStatus(req, isStudying) {
+    const room = await StudyRoom.findOne({
+        members: req.userId
+    });
+
+    if (!room) return;
+
+    const io = req.app.get("io");
+
+    if (!io) return;
+
+    io.to(`study-room:${room._id}`).emit(
+        "session:status-updated",
+        {
+            userId: String(req.userId),
+            isStudying
+        }
+    );
+}
 
 // POST /api/sessions/start
 // Start a private study session.
@@ -35,6 +56,8 @@ router.post("/start", async (req, res) => {
             user: req.userId,
             startedAt: new Date()
         });
+
+        await broadcastSessionStatus(req, true);
 
         return res.status(201).json({
             success: true,
@@ -114,6 +137,8 @@ router.patch("/end", async (req, res) => {
             });
         }
 
+        await broadcastSessionStatus(req, false);
+        
         return res.status(200).json({
             success: true,
             message: "Study session ended successfully",

@@ -11,13 +11,15 @@
         presenceText: document.getElementById("partner-presence-text"),
         studyStatus: document.getElementById("partner-study-status"),
         currentTopic: document.getElementById("partner-current-topic"),
-        error: document.getElementById("partner-error")
+        error: document.getElementById("partner-error"),
+        sessionStatus: document.getElementById("partner-session-status"),
     };
 
     if (!elements.content || !elements.name) return;
 
     let partner = null;
     let onlineUsers = new Set();
+    let studyingUsers = new Set();
     let authenticated = false;
 
     function renderPartner() {
@@ -40,6 +42,11 @@
 
         elements.currentTopic.textContent =
             partner.currentTopic || "Not specified";
+        
+        elements.sessionStatus.textContent =
+        studyingUsers.has(String(partner.id))
+            ? "Studying"
+            : "Not studying";
     }
 
     function showEmptyState(title, message) {
@@ -131,6 +138,20 @@
 
         partner.currentStatus = data.currentStatus || "Offline";
         partner.currentTopic = data.currentTopic || "";
+
+        renderPartner();
+    });
+
+        window.addEventListener("studymate:session-status", (event) => {
+        const { userId, isStudying } = event.detail || {};
+
+        if (!userId) return;
+
+        if (isStudying) {
+            studyingUsers.add(String(userId));
+        } else {
+            studyingUsers.delete(String(userId));
+        }
 
         renderPartner();
     });

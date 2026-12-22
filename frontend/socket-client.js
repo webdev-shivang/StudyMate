@@ -55,6 +55,13 @@
         socket.on("status:updated", (data) => {
             window.dispatchEvent(new CustomEvent("studymate:status", { detail: data }));
         });
+        socket.on("session:status-updated", (data) => {
+            window.dispatchEvent(
+                new CustomEvent("studymate:session-status", {
+                    detail: data
+                })
+            );
+        });
         socket.on("activity:new", (activity) => {
             window.dispatchEvent(new CustomEvent("studymate:activity", { detail: activity }));
         });
