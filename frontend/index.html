@@ -168,6 +168,71 @@
               <p id="partner-error" class="chat-error" role="alert"></p>
           </article>
 
+          <article class="panel session-panel">
+              <div class="panel-heading">
+                  <div>
+                      <h2>Personal Study Session</h2>
+                      <p class="panel-subtitle">
+                          Track your focused study time.
+                      </p>
+                  </div>
+                  <span id="session-status-badge" class="partner-badge">
+                      Not started
+                  </span>
+              </div>
+
+              <div class="session-timer-section">
+                  <span class="detail-label">CURRENT SESSION</span>
+                  <h3 id="session-timer">00:00:00</h3>
+                  <p id="session-started-at">No active session</p>
+              </div>
+
+              <div class="session-controls">
+                  <button type="button" id="start-session-button">
+                      Start Studying
+                  </button>
+
+                  <button
+                      type="button"
+                      id="end-session-button"
+                      disabled
+                  >
+                      End Session
+                  </button>
+              </div>
+
+              <p id="session-error" class="chat-error" role="alert"></p>
+
+              <div class="session-stats">
+                  <div class="session-stat-card">
+                      <span class="detail-label">Total Study Time</span>
+                      <h3 id="session-total-time">0h 0m</h3>
+                  </div>
+
+                  <div class="session-stat-card">
+                      <span class="detail-label">Completed Sessions</span>
+                      <h3 id="session-total-count">0</h3>
+                  </div>
+
+                  <div class="session-stat-card">
+                      <span class="detail-label">Average Duration</span>
+                      <h3 id="session-average-duration">0m</h3>
+                  </div>
+              </div>
+
+              <div class="session-history-section">
+                  <div class="panel-heading">
+                      <h3>Recent Sessions</h3>
+                  </div>
+
+                  <div id="session-history-list">
+                      <p class="chat-placeholder">
+                          Loading session history...
+                      </p>
+                  </div>
+              </div>
+          </article>
+
 
           <article class="panel roadmap-panel">
               <div class="panel-heading">
@@ -274,6 +339,7 @@
     <script src="partner.js"></script>
     <script src="roadmap.js"></script>
     <script src="auth.js"></script>
+    <script src="session.js"></script>
     <script src="chat.js"></script>
     <script src="app.js"></script>
   </body>

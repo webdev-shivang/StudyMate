@@ -708,3 +708,125 @@ a {
         width: auto;
     }
 }
+
+.session-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.session-timer-section {
+    text-align: center;
+    padding: 24px 16px;
+    background: #f4f7fc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.session-timer-section h3 {
+    margin: 12px 0 6px;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #2563eb;
+}
+
+.session-timer-section p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.session-controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.session-controls button {
+    flex: 1;
+    min-width: 140px;
+}
+
+#end-session-button {
+    background: #64748b;
+}
+
+#end-session-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#start-session-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.session-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.session-stat-card {
+    padding: 16px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    min-width: 0;
+}
+
+.session-stat-card h3 {
+    margin: 8px 0 0;
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.session-history-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.session-history-section .panel-heading {
+    margin-bottom: 0;
+}
+
+.session-history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.session-history-item:last-child {
+    border-bottom: none;
+}
+
+.session-history-details {
+    min-width: 0;
+}
+
+.session-history-details p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.session-history-duration {
+    flex-shrink: 0;
+    font-weight: 600;
+    color: #2563eb;
+}
+
+@media (max-width: 400px) {
+    .session-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .session-controls {
+        flex-direction: column;
+    }
+}

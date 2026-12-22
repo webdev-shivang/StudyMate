@@ -142,7 +142,7 @@
         renderPartner();
     });
 
-        window.addEventListener("studymate:session-status", (event) => {
+    window.addEventListener("studymate:session-status", (event) => {
         const { userId, isStudying } = event.detail || {};
 
         if (!userId) return;
