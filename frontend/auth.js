@@ -52,6 +52,8 @@
         authSection.hidden = false;
         loginForm.hidden = false;
         registerForm.hidden = true;
+
+        window.dispatchEvent(new CustomEvent("studymate:logged-out"));
     }
 
     registerForm.addEventListener("submit", async (event) => {

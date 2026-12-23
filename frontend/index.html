@@ -117,182 +117,262 @@
 
         <section class="workspace-grid">
           
-          <article class="panel partner-panel">
-              <div class="panel-heading">
-                  <h2>Study Partner</h2>
-                  <span class="partner-badge">Your teammate</span>
-              </div>
+            <article class="panel partner-panel">
+                <div class="panel-heading">
+                    <h2>Study Partner</h2>
+                    <span class="partner-badge">Your teammate</span>
+                </div>
 
-              <div id="partner-content">
-                  <div class="partner-profile">
-                      <div class="partner-avatar" id="partner-avatar">?</div>
+                <div id="partner-content">
+                    <div class="partner-profile">
+                        <div class="partner-avatar" id="partner-avatar">?</div>
 
-                      <div class="partner-info">
-                          <h3 id="partner-name">Loading partner...</h3>
+                        <div class="partner-info">
+                            <h3 id="partner-name">Loading partner...</h3>
 
-                          <div class="partner-presence">
-                              <span
-                                  id="partner-presence-dot"
-                                  class="status-dot"
-                              ></span>
-                              <span id="partner-presence-text">Checking presence...</span>
-                          </div>
-                      </div>
-                  </div>
-
-                  <div class="partner-study-details">
-                      <div class="partner-detail">
-                          <span class="detail-label">Study Status</span>
-                          <p id="partner-study-status">Loading...</p>
-                      </div>
-
-                      <div class="partner-detail">
-                          <span class="detail-label">Currently Studying</span>
-                          <p id="partner-current-topic">Not specified</p>
-                      </div>
-                      <div class="partner-detail">
-                        <span class="detail-label">Study Session</span>
-                        <p id="partner-session-status">Not studying</p>
+                            <div class="partner-presence">
+                                <span
+                                    id="partner-presence-dot"
+                                    class="status-dot"
+                                ></span>
+                                <span id="partner-presence-text">Checking presence...</span>
+                            </div>
+                        </div>
                     </div>
-                  </div>
-              </div>
 
-              <div id="partner-empty-state" class="empty-state" hidden>
-                  <div class="empty-icon">👥</div>
-                  <h3 id="partner-empty-title">No study partner yet</h3>
-                  <p id="partner-empty-message">
-                      Connect with another learner to start studying together.
-                  </p>
-              </div>
+                    <div class="partner-study-details">
+                        <div class="partner-detail">
+                            <span class="detail-label">Study Status</span>
+                            <p id="partner-study-status">Loading...</p>
+                        </div>
 
-              <p id="partner-error" class="chat-error" role="alert"></p>
-          </article>
+                        <div class="partner-detail">
+                            <span class="detail-label">Currently Studying</span>
+                            <p id="partner-current-topic">Not specified</p>
+                        </div>
+                        <div class="partner-detail">
+                            <span class="detail-label">Study Session</span>
+                            <p id="partner-session-status">Not studying</p>
+                        </div>
+                    </div>
+                </div>
 
-          <article class="panel session-panel">
-              <div class="panel-heading">
-                  <div>
-                      <h2>Personal Study Session</h2>
-                      <p class="panel-subtitle">
-                          Track your focused study time.
-                      </p>
-                  </div>
-                  <span id="session-status-badge" class="partner-badge">
-                      Not started
-                  </span>
-              </div>
+                <div id="partner-empty-state" class="empty-state" hidden>
+                    <div class="empty-icon">👥</div>
+                    <h3 id="partner-empty-title">No study partner yet</h3>
+                    <p id="partner-empty-message">
+                        Connect with another learner to start studying together.
+                    </p>
+                </div>
 
-              <div class="session-timer-section">
-                  <span class="detail-label">CURRENT SESSION</span>
-                  <h3 id="session-timer">00:00:00</h3>
-                  <p id="session-started-at">No active session</p>
-              </div>
+                <p id="partner-error" class="chat-error" role="alert"></p>
+            </article>
 
-              <div class="session-controls">
-                  <button type="button" id="start-session-button">
-                      Start Studying
-                  </button>
+            <article class="panel session-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Personal Study Session</h2>
+                        <p class="panel-subtitle">
+                            Track your focused study time.
+                        </p>
+                    </div>
+                    <span id="session-status-badge" class="partner-badge">
+                        Not started
+                    </span>
+                </div>
 
-                  <button
-                      type="button"
-                      id="end-session-button"
-                      disabled
-                  >
-                      End Session
-                  </button>
-              </div>
+                <div class="session-timer-section">
+                    <span class="detail-label">CURRENT SESSION</span>
+                    <h3 id="session-timer">00:00:00</h3>
+                    <p id="session-started-at">No active session</p>
+                </div>
 
-              <p id="session-error" class="chat-error" role="alert"></p>
+                <div class="session-controls">
+                    <button type="button" id="start-session-button">
+                        Start Studying
+                    </button>
 
-              <div class="session-stats">
-                  <div class="session-stat-card">
-                      <span class="detail-label">Total Study Time</span>
-                      <h3 id="session-total-time">0h 0m</h3>
-                  </div>
+                    <button
+                        type="button"
+                        id="end-session-button"
+                        disabled
+                    >
+                        End Session
+                    </button>
+                </div>
 
-                  <div class="session-stat-card">
-                      <span class="detail-label">Completed Sessions</span>
-                      <h3 id="session-total-count">0</h3>
-                  </div>
+                <p id="session-error" class="chat-error" role="alert"></p>
 
-                  <div class="session-stat-card">
-                      <span class="detail-label">Average Duration</span>
-                      <h3 id="session-average-duration">0m</h3>
-                  </div>
-              </div>
+                <div class="session-stats">
+                    <div class="session-stat-card">
+                        <span class="detail-label">Total Study Time</span>
+                        <h3 id="session-total-time">0h 0m</h3>
+                    </div>
 
-              <div class="session-history-section">
-                  <div class="panel-heading">
-                      <h3>Recent Sessions</h3>
-                  </div>
+                    <div class="session-stat-card">
+                        <span class="detail-label">Completed Sessions</span>
+                        <h3 id="session-total-count">0</h3>
+                    </div>
 
-                  <div id="session-history-list">
-                      <p class="chat-placeholder">
-                          Loading session history...
-                      </p>
-                  </div>
-              </div>
-          </article>
+                    <div class="session-stat-card">
+                        <span class="detail-label">Average Duration</span>
+                        <h3 id="session-average-duration">0m</h3>
+                    </div>
+                </div>
+
+                <div class="session-history-section">
+                    <div class="panel-heading">
+                        <h3>Recent Sessions</h3>
+                    </div>
+
+                    <div id="session-history-list">
+                        <p class="chat-placeholder">
+                            Loading session history...
+                        </p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Study Streak Panel -->
+            <article class="panel streak-panel">
+
+                <div class="streak-overview">
+
+                    <div class="streak-current-card">
+                        <div class="streak-flame">
+                            <span>🔥</span>
+                            <strong id="current-streak">0</strong>
+                        </div>
+                        <p>Streak</p>
+                    </div>
+
+                    <div class="streak-secondary-cards">
+
+                        <div class="streak-stat-card">
+                            <span>Best</span>
+                            <strong id="best-streak">0</strong>
+                        </div>
+
+                        <div class="streak-stat-card">
+                            <span>Total</span>
+                            <strong id="total-streak-days">0</strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="streak-history-card">
+
+                    <h2>History</h2>
+
+                    <div class="calendar-header">
+
+                        <button
+                            type="button"
+                            id="calendar-previous"
+                            aria-label="Previous month"
+                        >
+                            &#8249;
+                        </button>
+
+                        <h3 id="calendar-month">Loading...</h3>
+
+                        <button
+                            type="button"
+                            id="calendar-next"
+                            aria-label="Next month"
+                        >
+                            &#8250;
+                        </button>
+
+                    </div>
+
+                    <div class="calendar-weekdays">
+                        <span>S</span>
+                        <span>M</span>
+                        <span>T</span>
+                        <span>W</span>
+                        <span>T</span>
+                        <span>F</span>
+                        <span>S</span>
+                    </div>
+
+                    <div
+                        id="streak-calendar"
+                        class="streak-calendar"
+                    ></div>
+
+                    <p
+                        id="streak-error"
+                        class="chat-error"
+                        role="alert"
+                    ></p>
+
+                </div>
+
+            </article>
 
 
-          <article class="panel roadmap-panel">
-              <div class="panel-heading">
-                  <div>
-                      <h2>DSA Roadmap</h2>
-                      <p class="panel-subtitle">
-                          Learn together, progress individually.
-                      </p>
-                  </div>
-              </div>
+            <article class="panel roadmap-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>DSA Roadmap</h2>
+                        <p class="panel-subtitle">
+                            Learn together, progress individually.
+                        </p>
+                    </div>
+                </div>
 
-              <div class="roadmap-progress-overview">
-                  <div class="roadmap-progress-card">
-                      <span class="detail-label">Your Progress</span>
-                      <h3 id="my-progress-percentage">0%</h3>
-                      <div class="progress-track">
-                          <div
-                              id="my-progress-bar"
-                              class="progress-fill"
-                          ></div>
-                      </div>
-                      <p id="my-progress-count">0 of 12 completed</p>
-                  </div>
+                <div class="roadmap-progress-overview">
+                    <div class="roadmap-progress-card">
+                        <span class="detail-label">Your Progress</span>
+                        <h3 id="my-progress-percentage">0%</h3>
+                        <div class="progress-track">
+                            <div
+                                id="my-progress-bar"
+                                class="progress-fill"
+                            ></div>
+                        </div>
+                        <p id="my-progress-count">0 of 12 completed</p>
+                    </div>
 
-                  <div class="roadmap-progress-card">
-                      <span class="detail-label">Partner's Progress</span>
-                      <h3 id="partner-progress-percentage">0%</h3>
-                      <div class="progress-track">
-                          <div
-                              id="partner-progress-bar"
-                              class="progress-fill partner-progress-fill"
-                          ></div>
-                      </div>
-                      <p id="partner-progress-count">0 of 12 completed</p>
-                  </div>
-              </div>
+                    <div class="roadmap-progress-card">
+                        <span class="detail-label">Partner's Progress</span>
+                        <h3 id="partner-progress-percentage">0%</h3>
+                        <div class="progress-track">
+                            <div
+                                id="partner-progress-bar"
+                                class="progress-fill partner-progress-fill"
+                            ></div>
+                        </div>
+                        <p id="partner-progress-count">0 of 12 completed</p>
+                    </div>
+                </div>
 
-              <div class="roadmap-content">
-                  <div class="roadmap-topics-section">
-                      <h3>Topics</h3>
+                <div class="roadmap-content">
+                    <div class="roadmap-topics-section">
+                        <h3>Topics</h3>
 
-                      <div id="roadmap-topic-list">
-                          <p>Loading topics...</p>
-                      </div>
-                  </div>
+                        <div id="roadmap-topic-list">
+                            <p>Loading topics...</p>
+                        </div>
+                    </div>
 
-                  <div class="roadmap-tasks-section">
-                      <div class="roadmap-tasks-heading">
-                          <h3 id="roadmap-selected-topic">Select a topic</h3>
-                          <span id="roadmap-task-count"></span>
-                      </div>
+                    <div class="roadmap-tasks-section">
+                        <div class="roadmap-tasks-heading">
+                            <h3 id="roadmap-selected-topic">Select a topic</h3>
+                            <span id="roadmap-task-count"></span>
+                        </div>
 
-                      <div id="roadmap-task-list">
-                          <p>Select a topic to view its problems.</p>
-                      </div>
-                  </div>
-              </div>
+                        <div id="roadmap-task-list">
+                            <p>Select a topic to view its problems.</p>
+                        </div>
+                    </div>
+                </div>
 
-              <p id="roadmap-error" class="chat-error" role="alert"></p>
-          </article>
+                <p id="roadmap-error" class="chat-error" role="alert"></p>
+            </article>
 
           
           <section class="chat-panel">
@@ -338,6 +418,7 @@
     <script src="socket-client.js"></script>
     <script src="partner.js"></script>
     <script src="roadmap.js"></script>
+    <script src="streak.js"></script>
     <script src="auth.js"></script>
     <script src="session.js"></script>
     <script src="chat.js"></script>

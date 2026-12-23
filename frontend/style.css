@@ -830,3 +830,238 @@ a {
         flex-direction: column;
     }
 }
+
+.streak-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.streak-overview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.streak-current-card,
+.streak-stat-card,
+.streak-history-card {
+    background: #141414;
+    color: #ffffff;
+    border-radius: 18px;
+}
+
+.streak-current-card {
+    min-height: 160px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.streak-flame {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.streak-flame span {
+    font-size: 34px;
+}
+
+.streak-flame strong {
+    font-size: 48px;
+    line-height: 1;
+    font-weight: 700;
+}
+
+.streak-current-card p {
+    margin: 0;
+    color: #b5b5b5;
+    font-size: 14px;
+}
+
+.streak-secondary-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.streak-stat-card {
+    flex: 1;
+    min-height: 74px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.streak-stat-card span {
+    color: #b5b5b5;
+    font-size: 14px;
+}
+
+.streak-stat-card strong {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.streak-history-card {
+    padding: 20px;
+}
+
+.streak-history-card h2 {
+    margin: 0 0 20px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+}
+
+.calendar-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.calendar-header button {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #252525;
+    color: #ffffff;
+    font-size: 25px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.calendar-header button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+/* Weekdays */
+
+.calendar-weekdays,
+.streak-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+}
+
+.calendar-weekdays {
+    margin-bottom: 12px;
+}
+
+.calendar-weekdays span {
+    color: #858585;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Calendar dates */
+
+.streak-calendar {
+    row-gap: 8px;
+}
+
+.streak-calendar .calendar-day {
+    min-width: 0;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    color: #dedede;
+    font-size: 13px;
+}
+
+.streak-calendar .calendar-day.empty {
+    visibility: hidden;
+}
+
+.streak-calendar .calendar-day.future {
+    color: #555555;
+}
+
+/* Qualified dates */
+
+.streak-calendar .calendar-day.qualified {
+    background: #c4f51c;
+    color: #c20d0d;
+    font-weight: 700;
+}
+
+.streak-calendar .calendar-day.qualified-start {
+    border-radius: 20px 0 0 20px;
+}
+
+.streak-calendar .calendar-day.qualified-end {
+    border-radius: 0 20px 20px 0;
+}
+
+.streak-calendar .calendar-day.qualified-start.qualified-end {
+    border-radius: 20px;
+}
+
+/* Today's date */
+
+.streak-calendar .calendar-day.today:not(.qualified)::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid #c4f51c;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.streak-calendar .calendar-day.today.qualified {
+    outline: 1px solid #ffffff;
+    outline-offset: -3px;
+    border-radius: 20px;
+}
+
+/* Error message */
+
+.streak-panel #streak-error {
+    margin-top: 12px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 480px) {
+    .streak-overview {
+        grid-template-columns: 1fr;
+    }
+
+    .streak-secondary-cards {
+        flex-direction: row;
+    }
+
+    .streak-stat-card {
+        min-height: 65px;
+        padding: 12px;
+    }
+
+    .streak-current-card {
+        min-height: 135px;
+    }
+
+    .streak-history-card {
+        padding: 16px 12px;
+    }
+
+    .streak-calendar .calendar-day {
+        height: 35px;
+        font-size: 12px;
+    }
+}

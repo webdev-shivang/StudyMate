@@ -306,5 +306,177 @@ router.get("/me/stats", async (req, res) => {
     }
 });
 
+// GET /api/sessions/me/streak
+// Retrieve the authenticated user's study streak and calendar activity.
+router.get("/me/streak", async (req, res) => {
+    try {
+        const timezone = req.query.timezone || "UTC";
+        const requestedMonth = req.query.month;
+
+        // Validate the timezone.
+        try {
+            new Intl.DateTimeFormat("en-US", {
+                timeZone: timezone
+            });
+        } catch {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid timezone"
+            });
+        }
+
+        // Get today's date in the requested timezone.
+        const dateParts = new Intl.DateTimeFormat("en-US", {
+            timeZone: timezone,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+        }).formatToParts(new Date());
+
+        const dateValues = {};
+
+        dateParts.forEach((part) => {
+            if (part.type !== "literal") {
+                dateValues[part.type] = part.value;
+            }
+        });
+
+        const today = [
+            dateValues.year,
+            dateValues.month,
+            dateValues.day
+        ].join("-");
+
+        // Validate the requested calendar month.
+        const month = requestedMonth || today.slice(0, 7);
+
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+            return res.status(400).json({
+                success: false,
+                message: "Month must use YYYY-MM format"
+            });
+        }
+
+        // Retrieve distinct qualifying study dates.
+        const qualifyingResults = await StudySession.aggregate([
+            {
+                $match: {
+                    user: new mongoose.Types.ObjectId(req.userId),
+                    endedAt: { $ne: null },
+                    durationSeconds: { $gt: 2700 }
+                }
+            },
+            {
+                $group: {
+                    _id: {
+                        $dateToString: {
+                            format: "%Y-%m-%d",
+                            date: "$startedAt",
+                            timezone
+                        }
+                    }
+                }
+            },
+            {
+                $sort: {
+                    _id: 1
+                }
+            }
+        ]);
+
+        const qualifyingDates = qualifyingResults.map(
+            result => result._id
+        );
+
+        const qualifyingDateSet = new Set(qualifyingDates);
+
+        // Shift a calendar date by a number of days.
+        // UTC arithmetic avoids daylight-saving boundary issues.
+        function shiftDate(dateString, days) {
+            const [year, month, day] = dateString
+                .split("-")
+                .map(Number);
+
+            const date = new Date(
+                Date.UTC(year, month - 1, day + days)
+            );
+
+            return date.toISOString().slice(0, 10);
+        }
+
+        // Calculate the current streak.
+        const yesterday = shiftDate(today, -1);
+
+        let currentStreak = 0;
+
+        let currentDate = qualifyingDateSet.has(today)
+            ? today
+            : yesterday;
+
+        if (qualifyingDateSet.has(currentDate)) {
+            while (qualifyingDateSet.has(currentDate)) {
+                currentStreak++;
+
+                currentDate = shiftDate(currentDate, -1);
+            }
+        }
+
+        // Calculate the best historical streak.
+        let bestStreak = 0;
+        let runningStreak = 0;
+        let previousDate = null;
+
+        for (const date of qualifyingDates) {
+            if (
+                previousDate &&
+                shiftDate(previousDate, 1) === date
+            ) {
+                runningStreak++;
+            } else {
+                runningStreak = 1;
+            }
+
+            bestStreak = Math.max(
+                bestStreak,
+                runningStreak
+            );
+
+            previousDate = date;
+        }
+
+        // Get qualifying dates for the requested calendar month.
+        const monthlyQualifyingDates = qualifyingDates.filter(
+            date => date.startsWith(month)
+        );
+
+        return res.status(200).json({
+            success: true,
+            streak: {
+                currentStreak,
+                bestStreak,
+                totalDays: qualifyingDates.length
+            },
+            calendar: {
+                month,
+                today,
+                qualifyingDates: monthlyQualifyingDates
+            },
+            rules: {
+                minimumDurationSeconds: 2700,
+                comparison: "greater_than",
+                dateAttribution: "startedAt",
+                activeSessionsCount: false
+            }
+        });
+
+    } catch (error) {
+        console.error("Get study streak error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve study streak"
+        });
+    }
+});
 
 module.exports = router;
