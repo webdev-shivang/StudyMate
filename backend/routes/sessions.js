@@ -86,6 +86,162 @@ router.post("/start", async (req, res) => {
     }
 });
 
+// PATCH /api/sessions/pause
+// Pause the authenticated user's active study session.
+router.patch("/pause", async (req, res) => {
+    try {
+        const pausedAt = new Date();
+
+        // Atomically pause only a currently running session.
+        const session = await StudySession.findOneAndUpdate(
+            {
+                user: req.userId,
+                endedAt: null,
+                pausedAt: null
+            },
+            {
+                $set: {
+                    pausedAt
+                }
+            },
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        );
+
+        if (!session) {
+            const activeSession = await StudySession.findOne({
+                user: req.userId,
+                endedAt: null
+            });
+
+            if (!activeSession) {
+                return res.status(404).json({
+                    success: false,
+                    message: "No active study session found"
+                });
+            }
+
+            return res.status(409).json({
+                success: false,
+                message: "Study session is already paused"
+            });
+        }
+
+        await broadcastSessionStatus(req, false);
+
+        return res.status(200).json({
+            success: true,
+            message: "Study session paused successfully",
+            session: {
+                id: session._id,
+                startedAt: session.startedAt,
+                pausedAt: session.pausedAt,
+                totalPausedSeconds: session.totalPausedSeconds
+            }
+        });
+
+    } catch (error) {
+        console.error("Pause study session error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to pause study session"
+        });
+    }
+});
+
+// PATCH /api/sessions/resume
+// Resume the authenticated user's paused study session.
+router.patch("/resume", async (req, res) => {
+    try {
+        const activeSession = await StudySession.findOne({
+            user: req.userId,
+            endedAt: null,
+            pausedAt: { $ne: null }
+        });
+
+        if (!activeSession) {
+            const existingSession = await StudySession.findOne({
+                user: req.userId,
+                endedAt: null
+            });
+
+            if (!existingSession) {
+                return res.status(404).json({
+                    success: false,
+                    message: "No active study session found"
+                });
+            }
+
+            return res.status(409).json({
+                success: false,
+                message: "Study session is not paused"
+            });
+        }
+
+        const resumedAt = new Date();
+
+        const pausedSeconds = Math.max(
+            0,
+            Math.floor(
+                (resumedAt.getTime() - activeSession.pausedAt.getTime()) / 1000
+            )
+        );
+
+        // Only resume if the session still has the same pause timestamp.
+        const session = await StudySession.findOneAndUpdate(
+            {
+                _id: activeSession._id,
+                user: req.userId,
+                endedAt: null,
+                pausedAt: activeSession.pausedAt
+            },
+            {
+                $set: {
+                    pausedAt: null
+                },
+                $inc: {
+                    totalPausedSeconds: pausedSeconds
+                }
+            },
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        );
+
+        if (!session) {
+            return res.status(409).json({
+                success: false,
+                message: "Study session state changed. Please try again."
+            });
+        }
+
+        await broadcastSessionStatus(req, true);
+
+        return res.status(200).json({
+            success: true,
+            message: "Study session resumed successfully",
+            session: {
+                id: session._id,
+                startedAt: session.startedAt,
+                pausedAt: session.pausedAt,
+                totalPausedSeconds: session.totalPausedSeconds
+            }
+        });
+
+    } catch (error) {
+        console.error("Resume study session error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to resume study session"
+        });
+    }
+});
+
 // PATCH /api/sessions/end
 // End the authenticated user's active study session.
 router.patch("/end", async (req, res) => {
@@ -104,19 +260,37 @@ router.patch("/end", async (req, res) => {
 
         const endedAt = new Date();
 
-        const durationSeconds = Math.max(
-            0,
-            Math.floor(
-                (endedAt.getTime() - activeSession.startedAt.getTime()) / 1000
+        const totalPausedSeconds =
+            activeSession.totalPausedSeconds || 0;
+
+        // Include the unfinished pause if the session is currently paused.
+        const currentPauseSeconds = activeSession.pausedAt
+            ? Math.max(
+                0,
+                Math.floor(
+                    (endedAt.getTime() - activeSession.pausedAt.getTime()) / 1000
+                )
             )
+            : 0;
+
+        const totalElapsedSeconds = Math.floor(
+            (endedAt.getTime() - activeSession.startedAt.getTime()) / 1000
         );
 
-        // Atomically end the session only if it is still active.
+        const durationSeconds = Math.max(
+            0,
+            totalElapsedSeconds -
+            totalPausedSeconds -
+            currentPauseSeconds
+        );
+
+        // Atomically end the session only if its state has not changed.
         const session = await StudySession.findOneAndUpdate(
             {
                 _id: activeSession._id,
                 user: req.userId,
-                endedAt: null
+                endedAt: null,
+                pausedAt: activeSession.pausedAt || null
             },
             {
                 $set: {
@@ -133,12 +307,12 @@ router.patch("/end", async (req, res) => {
         if (!session) {
             return res.status(409).json({
                 success: false,
-                message: "Study session has already ended"
+                message: "Study session state changed. Please try again."
             });
         }
 
         await broadcastSessionStatus(req, false);
-        
+
         return res.status(200).json({
             success: true,
             message: "Study session ended successfully",
@@ -146,7 +320,8 @@ router.patch("/end", async (req, res) => {
                 id: session._id,
                 startedAt: session.startedAt,
                 endedAt: session.endedAt,
-                durationSeconds: session.durationSeconds
+                durationSeconds: session.durationSeconds,
+                totalPausedSeconds: session.totalPausedSeconds
             }
         });
 
@@ -168,7 +343,7 @@ router.get("/me/active", async (req, res) => {
         const session = await StudySession.findOne({
             user: req.userId,
             endedAt: null
-        }).select("startedAt");
+        }).select("startedAt pausedAt totalPausedSeconds");
 
         return res.status(200).json({
             success: true,

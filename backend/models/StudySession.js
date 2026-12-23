@@ -15,6 +15,17 @@ const studySessionSchema = new mongoose.Schema(
             default: Date.now
         },
 
+        pausedAt: {
+            type: Date,
+            default: null
+        },
+
+        totalPausedSeconds: {
+            type: Number,
+            default: 0,
+            min: 0
+        },
+
         endedAt: {
             type: Date,
             default: null

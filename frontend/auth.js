@@ -6,6 +6,8 @@
     const loginError = document.getElementById("login-error");
     const registerError = document.getElementById("register-error");
     const currentUser = document.getElementById("current-user");
+    const logoutButton = document.getElementById("logout-button");
+    const sessionError = document.getElementById("session-error");
 
     document.getElementById("show-register").addEventListener("click", (event) => {
         event.preventDefault();
@@ -57,6 +59,41 @@
         window.dispatchEvent(new CustomEvent("studymate:logged-out"));
     }
 
+    async function handleLogout() {
+        if (logoutButton.disabled) return;
+
+        logoutButton.disabled = true;
+
+        if (sessionError) {
+            sessionError.textContent = "";
+        }
+
+        try {
+            // Check whether an active session needs to be paused.
+            const response = await window.api.get("/sessions/me/active");
+
+            if (response.active && !response.session.pausedAt) {
+                await window.api.patch("/sessions/pause");
+            }
+
+            // Clear authentication only after session handling succeeds.
+            showAuth();
+
+        } catch (error) {
+            console.error("Logout error:", error);
+
+            if (sessionError) {
+                sessionError.textContent =
+                    `Could not safely pause your study session. Please try again. ${error.message}`;
+            } else {
+                alert(`Logout failed: ${error.message}`);
+            }
+
+        } finally {
+            logoutButton.disabled = false;
+        }
+    }
+
     registerForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         registerError.textContent = "";
@@ -100,10 +137,11 @@
         }
     });
 
-    document.getElementById("logout-button").addEventListener("click", showAuth);
+    logoutButton.addEventListener("click", handleLogout);
 
     async function initializeAuthentication() {
         const token = sessionStorage.getItem("token");
+
         if (!token) {
             showAuth();
             return;

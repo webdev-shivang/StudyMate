@@ -47,18 +47,30 @@
     }
 
     function updateTimer() {
-        if (!activeSession) return;
+    if (!activeSession) return;
 
-        const startedAt = new Date(activeSession.startedAt).getTime();
+    const startedAt = new Date(activeSession.startedAt).getTime();
 
-        if (Number.isNaN(startedAt)) return;
+    if (Number.isNaN(startedAt)) return;
 
-        const elapsedSeconds = Math.floor(
-            (Date.now() - startedAt) / 1000
-        );
+    const isPaused = Boolean(activeSession.pausedAt);
 
-        elements.timer.textContent = formatDuration(elapsedSeconds);
-    }
+    const referenceTime = isPaused
+        ? new Date(activeSession.pausedAt).getTime()
+        : Date.now();
+
+    if (Number.isNaN(referenceTime)) return;
+
+    const totalPausedSeconds = Number(
+        activeSession.totalPausedSeconds || 0
+    );
+
+    const elapsedSeconds = Math.floor(
+        (referenceTime - startedAt) / 1000
+    ) - totalPausedSeconds;
+
+    elements.timer.textContent = formatDuration(elapsedSeconds);
+}
 
     function startTimer() {
         clearInterval(timerInterval);
@@ -74,29 +86,43 @@
     }
 
     function renderSessionState() {
-        const isActive = Boolean(activeSession);
+    const isActive = Boolean(activeSession);
+    const isPaused = Boolean(activeSession?.pausedAt);
 
-        elements.startButton.disabled = isActive || requestInProgress;
-        elements.endButton.disabled = !isActive || requestInProgress;
+    elements.startButton.disabled = requestInProgress;
+    elements.endButton.disabled = !isActive || requestInProgress;
 
-        elements.statusBadge.textContent = isActive
-            ? "Studying"
-            : "Not started";
+    elements.startButton.textContent = !isActive
+        ? "Start Studying"
+        : isPaused
+            ? "Resume Session"
+            : "Pause Session";
 
-        if (isActive) {
-            elements.startedAt.textContent =
-                `Started at ${new Date(activeSession.startedAt).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit"
-                })}`;
+    elements.statusBadge.textContent = !isActive
+        ? "Not started"
+        : isPaused
+            ? "Paused"
+            : "Studying";
 
-            startTimer();
-        } else {
-            elements.startedAt.textContent = "No active session";
-            elements.timer.textContent = "00:00:00";
+    if (isActive) {
+        elements.startedAt.textContent =
+            `Started at ${new Date(activeSession.startedAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit"
+            })}`;
+
+        if (isPaused) {
             stopTimer();
+            updateTimer();
+        } else {
+            startTimer();
         }
+    } else {
+        elements.startedAt.textContent = "No active session";
+        elements.timer.textContent = "00:00:00";
+        stopTimer();
     }
+}
 
     async function loadActiveSession() {
         const response = await window.api.get("/sessions/me/active");
@@ -202,30 +228,60 @@
     }
 
     elements.startButton.addEventListener("click", async () => {
-        if (requestInProgress || activeSession) return;
+    if (requestInProgress) return;
 
-        requestInProgress = true;
-        elements.error.textContent = "";
-        renderSessionState();
+    const isPaused = Boolean(activeSession?.pausedAt);
 
-        try {
-            const response = await window.api.post("/sessions/start", {});
+    requestInProgress = true;
+    elements.error.textContent = "";
+    renderSessionState();
 
-            activeSession = response.session;
-            renderSessionState();
+    try {
+        if (!activeSession) {
+            // Start a new session.
+            const response = await window.api.post(
+                "/sessions/start",
+                {}
+            );
+
+            activeSession = {
+                ...response.session,
+                pausedAt: null,
+                totalPausedSeconds: 0
+            };
 
             await Promise.all([
                 loadStatistics(),
                 loadHistory()
             ]);
 
-        } catch (error) {
-            elements.error.textContent = error.message;
-        } finally {
-            requestInProgress = false;
-            renderSessionState();
+        } else if (isPaused) {
+            // Resume an existing paused session.
+            const response = await window.api.patch(
+                "/sessions/resume",
+                {}
+            );
+
+            activeSession = response.session;
+
+        } else {
+            // Pause the currently running session.
+            const response = await window.api.patch(
+                "/sessions/pause",
+                {}
+            );
+
+            activeSession = response.session;
         }
-    });
+
+    } catch (error) {
+        elements.error.textContent = error.message;
+
+    } finally {
+        requestInProgress = false;
+        renderSessionState();
+    }
+});
 
     elements.endButton.addEventListener("click", async () => {
         if (requestInProgress || !activeSession) return;
@@ -266,14 +322,16 @@
         refreshDashboard();
     });
 
-    document.getElementById("logout-button")?.addEventListener("click", () => {
-        initializedUserId = null;
-        activeSession = null;
-        requestInProgress = false;
+    window.addEventListener("studymate:logged-out", () => {
+    initializedUserId = null;
+    activeSession = null;
+    requestInProgress = false;
 
-        stopTimer();
-        renderSessionState();
-    });
+    elements.error.textContent = "";
+
+    stopTimer();
+    renderSessionState();
+});
 
     
 })();
