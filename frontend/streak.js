@@ -231,5 +231,4 @@
     window.addEventListener("studymate:authenticated", initialize);
     window.addEventListener("studymate:logged-out", initialize);
 
-    initialize();
 })();

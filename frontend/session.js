@@ -275,19 +275,5 @@
         renderSessionState();
     });
 
-    // Restore session data when an authenticated user is already stored.
-    const storedUser = sessionStorage.getItem("user");
-
-    if (sessionStorage.getItem("token") && storedUser) {
-        try {
-            const user = JSON.parse(storedUser);
-
-            if (user.id) {
-                initializedUserId = String(user.id);
-                refreshDashboard();
-            }
-        } catch (error) {
-            console.error("Unable to restore session dashboard:", error);
-        }
-    }
+    
 })();

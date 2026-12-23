@@ -47,6 +47,7 @@
 
     function showAuth() {
         window.disconnectStudyMateSocket();
+        sessionStorage.removeItem("token");
         sessionStorage.removeItem("user");
         dashboardSection.hidden = true;
         authSection.hidden = false;
