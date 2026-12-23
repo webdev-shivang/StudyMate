@@ -1,38 +1,64 @@
+
 (function () {
     let socket = null;
 
     function connectStudyMateSocket() {
         const token = sessionStorage.getItem("token");
+
         if (!token) {
+            disconnectStudyMateSocket();
             console.warn("No authentication token available");
             return;
         }
 
         if (socket?.connected) return;
-        if (socket) socket.disconnect();
 
-        socket = io({ auth: { token } });
-        window.studyMateSocket = socket;
+        if (socket) {
+            const previousSocket = socket;
+            socket = null;
+            previousSocket.disconnect();
+        }
+
+        const authGeneration = window.studyMateAuthGeneration;
+        const currentSocket = io({ auth: { token } });
+
+        socket = currentSocket;
+        window.studyMateSocket = currentSocket;
         window.studyMateSocketReady = false;
 
-        socket.on("connect", () => {
+        function isCurrentSocket() {
+            return (
+                socket === currentSocket &&
+                sessionStorage.getItem("token") === token &&
+                window.studyMateAuthGeneration === authGeneration
+            );
+        }
+
+        function listen(eventName, handler) {
+            currentSocket.on(eventName, (...args) => {
+                if (!isCurrentSocket()) return;
+                handler(...args);
+            });
+        }
+
+        listen("connect", () => {
             window.studyMateSocketReady = false;
             console.log("Connected to StudyMate real-time server; joining room...");
             window.dispatchEvent(new CustomEvent("studymate:socket-connecting"));
         });
 
-        socket.on("study-room:ready", (data) => {
+        listen("study-room:ready", (data) => {
             window.studyMateSocketReady = true;
             console.log("Study room connection ready:", data.roomId);
             window.dispatchEvent(new CustomEvent("studymate:socket-ready", { detail: data }));
         });
 
-        socket.on("study-room:error", (data) => {
+        listen("study-room:error", (data) => {
             window.studyMateSocketReady = false;
             window.dispatchEvent(new CustomEvent("studymate:socket-error", { detail: data }));
         });
 
-        socket.on("connect_error", (error) => {
+        listen("connect_error", (error) => {
             window.studyMateSocketReady = false;
             console.error("Socket connection failed:", error.message);
             window.dispatchEvent(new CustomEvent("studymate:socket-error", {
@@ -40,50 +66,52 @@
             }));
         });
 
-        socket.on("disconnect", (reason) => {
+        listen("disconnect", (reason) => {
             window.studyMateSocketReady = false;
             console.log("Disconnected from StudyMate:", reason);
             window.dispatchEvent(new CustomEvent("studymate:socket-disconnected"));
         });
 
-        socket.on("presence:list", (onlineUserIds) => {
+        listen("presence:list", (onlineUserIds) => {
             window.dispatchEvent(new CustomEvent("studymate:presence-list", { detail: onlineUserIds }));
         });
-        socket.on("presence:updated", (data) => {
+
+        listen("presence:updated", (data) => {
             window.dispatchEvent(new CustomEvent("studymate:presence", { detail: data }));
         });
-        socket.on("status:updated", (data) => {
+
+        listen("status:updated", (data) => {
             window.dispatchEvent(new CustomEvent("studymate:status", { detail: data }));
         });
-        socket.on("session:status-updated", (data) => {
-            window.dispatchEvent(
-                new CustomEvent("studymate:session-status", {
-                    detail: data
-                })
-            );
+
+        listen("session:status-updated", (data) => {
+            window.dispatchEvent(new CustomEvent("studymate:session-status", { detail: data }));
         });
-        socket.on("activity:new", (activity) => {
+
+        listen("activity:new", (activity) => {
             window.dispatchEvent(new CustomEvent("studymate:activity", { detail: activity }));
         });
-        socket.on("chat:new", (message) => {
+
+        listen("chat:new", (message) => {
             window.dispatchEvent(new CustomEvent("studymate:chat", { detail: message }));
         });
-        socket.on("roadmap:progress-updated", data => {
-            window.dispatchEvent(
-                new CustomEvent("studymate:roadmap-progress", {
-                    detail: data
-                })
-            );
+
+        listen("roadmap:progress-updated", (data) => {
+            window.dispatchEvent(new CustomEvent("studymate:roadmap-progress", { detail: data }));
         });
     }
 
     function disconnectStudyMateSocket() {
-        if (socket) {
-            socket.disconnect();
-            socket = null;
-        }
+        const currentSocket = socket;
+
+        // Invalidate the socket before disconnecting it.
+        socket = null;
         window.studyMateSocket = null;
         window.studyMateSocketReady = false;
+
+        if (currentSocket) {
+            currentSocket.disconnect();
+        }
     }
 
     window.connectStudyMateSocket = connectStudyMateSocket;
