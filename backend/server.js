@@ -16,6 +16,7 @@ const statusRoutes = require("./routes/status");
 const activityRoutes = require("./routes/activity");
 const chatRoutes = require("./routes/chat");
 const sessionRoutes = require("./routes/sessions");
+const StudySession = require("./models/StudySession");
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -53,10 +54,38 @@ app.use(express.static(
     path.join(__dirname, "../frontend")
 ));
 
+async function recoverInterruptedSessions() {
+    try {
+        const pausedAt = new Date();
+
+        const result = await StudySession.updateMany(
+            {
+                endedAt: null,
+                pausedAt: null
+            },
+            {
+                $set: {
+                    pausedAt
+                }
+            }
+        );
+
+        console.log(
+            `Session recovery completed: ${result.modifiedCount} interrupted session(s) paused.`
+        );
+
+    } catch (error) {
+        console.error("Session recovery failed:", error);
+        throw error;
+    }
+}
+
 // Start server.
 async function startServer() {
     try {
         await connectDB();
+
+        await recoverInterruptedSessions();
 
         httpServer.listen(PORT, () => {
             console.log(`StudyMate server running on port ${PORT}`);

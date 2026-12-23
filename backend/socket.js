@@ -9,6 +9,11 @@ const StudyRoom = require("./models/StudyRoom");
 // Map<roomId, Map<userId, activeSocketCount>>
 const roomPresence = new Map();
 
+// Map<roomId:userId, timeoutId>
+const pendingSessionPauses = new Map();
+
+const RECONNECT_GRACE_PERIOD_MS = 60 * 1000;
+
 function initializeSocket(server) {
     const io = new Server(server, {
         cors: {
@@ -16,6 +21,60 @@ function initializeSocket(server) {
             methods: ["GET", "POST"]
         }
     });
+
+    function scheduleSessionPause(roomId, userId) {
+        const pauseKey = `${roomId}:${userId}`;
+        const disconnectedAt = new Date();
+
+        // Replace any existing pending timer.
+        const existingTimer = pendingSessionPauses.get(pauseKey);
+
+        if (existingTimer) {
+            clearTimeout(existingTimer);
+        }
+
+        const timer = setTimeout(async () => {
+            pendingSessionPauses.delete(pauseKey);
+
+            try {
+                const session = await StudySession.findOneAndUpdate(
+                    {
+                        user: userId,
+                        endedAt: null,
+                        pausedAt: null
+                    },
+                    {
+                        $set: {
+                            pausedAt: disconnectedAt
+                        }
+                    },
+                    {
+                        returnDocument: "after"
+                    }
+                ).select("_id user");
+
+                if (!session) return;
+
+                io.to(`study-room:${roomId}`).emit(
+                    "session:status-updated",
+                    {
+                        userId: String(userId),
+                        isStudying: false
+                    }
+                );
+
+                console.log(
+                    `Automatically paused disconnected user's session: ${session._id}`
+                );
+
+            } catch (error) {
+                console.error("Automatic session pause error:", error);
+            }
+
+        }, RECONNECT_GRACE_PERIOD_MS);
+
+        pendingSessionPauses.set(pauseKey, timer);
+    }
 
     io.use((socket, next) => {
         try {
@@ -83,10 +142,15 @@ function initializeSocket(server) {
             const count = members.get(userId) || 0;
             if (count <= 1) {
                 members.delete(userId);
+
                 io.to(`study-room:${roomId}`).emit("presence:updated", {
                     userId,
                     status: "offline"
                 });
+
+                // Pause only after all tabs have disconnected.
+                scheduleSessionPause(roomId, userId);
+
             } else {
                 members.set(userId, count - 1);
             }
@@ -119,7 +183,8 @@ function initializeSocket(server) {
         await socket.join(socketRoom);
         const activeSessions = await StudySession.find({
             user: { $in: room.members },
-            endedAt: null
+            endedAt: null,
+            pausedAt: null
         }).select("user");
 
         for (const session of activeSessions) {
@@ -129,6 +194,15 @@ function initializeSocket(server) {
             });
         }
         if (!socket.connected) return;
+
+        // Cancel any pending automatic pause.
+        const pauseKey = `${roomId}:${userId}`;
+        const pendingTimer = pendingSessionPauses.get(pauseKey);
+
+        if (pendingTimer) {
+            clearTimeout(pendingTimer);
+            pendingSessionPauses.delete(pauseKey);
+        }
 
         if (!roomPresence.has(roomId)) roomPresence.set(roomId, new Map());
         const members = roomPresence.get(roomId);
