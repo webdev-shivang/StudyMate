@@ -1333,3 +1333,205 @@ select:disabled {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Study room */
+.room-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.room-panel .panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.room-panel .panel-subtitle,
+.room-create-section p,
+.room-join-section p {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    margin-top: 0.35rem;
+}
+
+.room-entry-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.room-create-section,
+.room-join-section,
+.room-invite-section,
+.room-members-section {
+    padding: 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-background);
+}
+
+.room-create-section h3,
+.room-join-section h3,
+.room-members-section h3 {
+    font-size: 1rem;
+    margin-bottom: 0.35rem;
+}
+
+.room-create-section button,
+.room-join-section button,
+.room-invite-actions button {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.7rem 1rem;
+    margin-top: 1rem;
+    background: var(--color-primary);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.room-create-section button:hover,
+.room-join-section button:hover,
+.room-invite-actions button:hover {
+    background: var(--color-primary-dark, #1d4ed8);
+}
+
+.room-panel button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.room-join-section form {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.room-join-section input {
+    min-width: 0;
+    flex: 1;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    text-transform: uppercase;
+}
+
+.room-join-section input:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.room-join-section button {
+    margin-top: 0;
+    white-space: nowrap;
+}
+
+.room-invite-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.detail-label {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+}
+
+#room-invite-code {
+    font-size: 1.75rem;
+    letter-spacing: 0.15em;
+    color: var(--color-primary);
+}
+
+.room-invite-actions {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.room-invite-actions button {
+    margin-top: 0;
+}
+
+.room-invite-actions button:last-child {
+    background: var(--color-text);
+}
+
+.room-members-section {
+    margin-top: 1rem;
+}
+
+#room-members-list {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.room-member {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.6rem;
+    background: var(--color-surface);
+}
+
+.room-member strong {
+    display: block;
+    color: var(--color-text);
+}
+
+.room-member p,
+.room-member-count {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+}
+
+.room-member-count {
+    text-align: right;
+}
+
+#room-error,
+#room-feedback {
+    font-size: 0.875rem;
+    margin: 0;
+}
+
+#room-error {
+    color: #dc2626;
+}
+
+#room-feedback {
+    color: var(--color-success);
+}
+
+@media (max-width: 640px) {
+    .room-entry-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .room-join-section form {
+        flex-direction: column;
+    }
+
+    .room-join-section button {
+        width: 100%;
+    }
+
+    .room-invite-section {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
