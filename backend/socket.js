@@ -132,6 +132,38 @@ function initializeSocket(server) {
             }
         });
 
+        // Allow users to join their study room after joining through the API.
+        socket.on("study-room:join", async (acknowledge) => {
+            const ack = typeof acknowledge === "function"
+                ? acknowledge
+                : () => {};
+
+            try {
+                await joinStudyRoom(socket);
+
+                const roomId = socket.data.roomId;
+
+                if (roomId && socket.rooms.has(`study-room:${roomId}`)) {
+                    ack({
+                        success: true,
+                        message: "Study room connection ready"
+                    });
+                } else {
+                    ack({
+                        success: false,
+                        message: "Could not join study room"
+                    });
+                }
+            } catch (error) {
+                console.error("Socket room join error:", error);
+
+                ack({
+                    success: false,
+                    message: "Failed to join study room"
+                });
+            }
+        });
+
         socket.on("disconnect", () => {
             const { roomId, userId } = socket.data;
             if (!roomId || !userId) return;

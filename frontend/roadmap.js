@@ -45,9 +45,7 @@
 
     const pendingTaskUpdates = new Set();
 
-    // --------------------------------------------------
     // Authentication helpers
-    // --------------------------------------------------
 
     function getCurrentUserId() {
         try {
@@ -79,9 +77,7 @@
         );
     }
 
-    // --------------------------------------------------
     // Filter helpers
-    // --------------------------------------------------
 
     function resetFilters() {
         searchQuery = "";
@@ -143,9 +139,7 @@
         renderTasks();
     }
 
-    // --------------------------------------------------
     // Resource helpers
-    // --------------------------------------------------
 
     function getSafeResourceUrl(value) {
         if (typeof value !== "string" || !value.trim()) {
@@ -208,9 +202,7 @@
         }
     }
 
-    // --------------------------------------------------
     // Progress summary
-    // --------------------------------------------------
 
     function renderSummary(summary, prefix) {
         const percentage = Number(summary?.percentage) || 0;
@@ -261,9 +253,7 @@
         }
     }
 
-    // --------------------------------------------------
     // Topic rendering
-    // --------------------------------------------------
 
     function renderTopics() {
         elements.topicList.replaceChildren();
@@ -302,9 +292,7 @@
         });
     }
 
-    // --------------------------------------------------
     // Loading and error states
-    // --------------------------------------------------
 
     function showRoadmapLoadingState() {
         elements.topicList.textContent = "Loading topics...";
@@ -375,9 +363,7 @@
         }
     }
 
-    // --------------------------------------------------
     // Topic progress
-    // --------------------------------------------------
 
     function renderTopicProgress(topicTasks) {
         if (!elements.topicProgress) return;
@@ -402,9 +388,7 @@
             `${completed} of ${total} completed (${percentage}%)`;
     }
 
-    // --------------------------------------------------
     // Task rendering
-    // --------------------------------------------------
 
     function renderTasks() {
         elements.taskList.replaceChildren();
@@ -628,18 +612,22 @@
         });
     }
 
-    // --------------------------------------------------
     // Progress API
-    // --------------------------------------------------
 
     async function loadSummaries(
         requestGeneration,
         requestUserId
     ) {
-        const [mine, partner] = await Promise.all([
-            window.api.get("/roadmap/progress/me"),
-            window.api.get("/roadmap/progress/partner")
-        ]);
+        if(window.studyMateRoom === undefined){
+            return false;
+        }
+        const mine = await window.api.get("/roadmap/progress/me");
+
+        let partner = null;
+
+        if (window.studyMateRoom?.members?.length === 2) {
+            partner = await window.api.get("/roadmap/progress/partner");
+        }
 
         if (
             !isRequestCurrent(
@@ -650,19 +638,15 @@
             return false;
         }
 
-        if (!mine?.success || !partner?.success) {
-            throw new Error(
-                "Unable to load roadmap progress."
-            );
+        if (!mine?.success || !Array.isArray(mine.progress)) {
+            throw new Error("Unable to load personal roadmap progress.");
         }
 
         if (
-            !Array.isArray(mine.progress) ||
-            !Array.isArray(partner.progress)
+            partner &&
+            (!partner.success || !Array.isArray(partner.progress))
         ) {
-            throw new Error(
-                "Invalid roadmap progress response."
-            );
+            throw new Error("Unable to load partner roadmap progress.");
         }
 
         myProgress.clear();
@@ -679,26 +663,34 @@
             }
         });
 
-        partner.progress.forEach(item => {
-            const taskId = getTaskId(item);
+        if (partner) {
+            partner.progress.forEach(item => {
+                const taskId = getTaskId(item);
 
-            if (taskId) {
-                partnerProgress.set(
-                    taskId,
-                    Boolean(item.completed)
-                );
-            }
-        });
+                if (taskId) {
+                    partnerProgress.set(
+                        taskId,
+                        Boolean(item.completed)
+                    );
+                }
+            });
+        }
 
         renderSummary(mine.summary, "my");
-        renderSummary(partner.summary, "partner");
+
+        renderSummary(
+            partner?.summary || {
+                percentage: 0,
+                completedTasks: 0,
+                totalTasks: 0
+            },
+            "partner"
+        );
 
         return true;
     }
 
-    // --------------------------------------------------
     // Roadmap API
-    // --------------------------------------------------
 
     async function loadRoadmap() {
         if (!authenticated || loading) return;
@@ -805,9 +797,7 @@
         }
     }
 
-    // --------------------------------------------------
     // Search and filter events
-    // --------------------------------------------------
 
     elements.search?.addEventListener(
         "input",
@@ -824,9 +814,7 @@
         handleFiltersChange
     );
 
-    // --------------------------------------------------
     // Authentication events
-    // --------------------------------------------------
 
     window.addEventListener(
         "studymate:authenticated",
@@ -851,6 +839,64 @@
             loadRoadmap();
         }
     );
+
+    window.addEventListener(
+        "studymate:room-state-changed",
+        async (event) => {
+            if (!authenticated) return;
+
+            const requestGeneration =
+                window.studyMateAuthGeneration;
+
+            const requestUserId = getCurrentUserId();
+
+            if (!event.detail?.room) {
+                partnerProgress.clear();
+
+                renderSummary({
+                    percentage: 0,
+                    completedTasks: 0,
+                    totalTasks: 0
+                }, "partner");
+
+                return;
+            }
+
+            if (!tasks.length) return;
+
+            try {
+                const summariesLoaded = await loadSummaries(
+                    requestGeneration,
+                    requestUserId
+                );
+
+                if (
+                    summariesLoaded &&
+                    isRequestCurrent(
+                        requestGeneration,
+                        requestUserId
+                    )
+                ) {
+                    renderTasks();
+                }
+            } catch (error) {
+                if (
+                    !isRequestCurrent(
+                        requestGeneration,
+                        requestUserId
+                    )
+                ) {
+                    return;
+                }
+
+                console.error(
+                    "Roadmap room synchronization error:",
+                    error
+                );
+            }
+        }
+    );
+
 
     window.addEventListener(
         "studymate:logged-out",
@@ -906,9 +952,7 @@
         }
     );
 
-    // --------------------------------------------------
     // Real-time roadmap synchronization
-    // --------------------------------------------------
 
     window.addEventListener(
         "studymate:roadmap-progress",

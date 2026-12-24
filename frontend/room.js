@@ -20,6 +20,17 @@
     let currentRoom = null;
     let loading = false;
 
+    window.studyMateRoom = undefined;
+
+    function publishRoomState(room) {
+        window.studyMateRoom = room || null;
+
+        window.dispatchEvent(new CustomEvent(
+            "studymate:room-state-changed",
+            { detail: { room: window.studyMateRoom } }
+        ));
+    }
+
     function setMessage(element, message) {
         element.textContent = message;
     }
@@ -42,6 +53,7 @@
 
     function showEntryState() {
         currentRoom = null;
+        publishRoomState(null);
 
         elements.entryState.hidden = false;
         elements.detailsState.hidden = true;
@@ -87,6 +99,7 @@
 
     function renderRoom(room) {
         currentRoom = room;
+        publishRoomState(room);
 
         elements.inviteCode.textContent = room.inviteCode;
         renderMembers(room.members || []);
@@ -107,6 +120,10 @@
                 !currentUser
             ) return;
 
+            if(!response.room){
+                showEntryState();
+                return;
+            }
             renderRoom(response.room);
         } catch (error) {
             if (
@@ -124,6 +141,19 @@
         }
     }
 
+    async function connectRoomSocket() {
+        try {
+            await window.joinStudyMateRoom();
+        } catch (error) {
+            console.error("Room socket initialization failed:", error);
+
+            setMessage(
+                elements.error,
+                "Room is active, but real-time connection could not be established."
+            );
+        }
+    }
+
     async function createRoom() {
         if (loading) return;
 
@@ -134,6 +164,7 @@
         try {
             await window.api.post("/rooms", {});
 
+            await connectRoomSocket();
             await loadRoom();
 
             setMessage(
@@ -167,6 +198,7 @@
 
             elements.joinInput.value = "";
 
+            await connectRoomSocket();
             await loadRoom();
 
             setMessage(
@@ -258,6 +290,7 @@
     function handleLogout() {
         currentUser = null;
         currentRoom = null;
+        publishRoomState(undefined);
 
         elements.entryState.hidden = true;
         elements.detailsState.hidden = true;
@@ -281,6 +314,20 @@
         "studymate:logged-out",
         handleLogout
     );
+
+    window.addEventListener(
+        "studymate:room-members-updated",
+        (event) => {
+            if (
+                !currentUser ||
+                !currentRoom ||
+                String(currentRoom._id) !== String(event.detail?.roomId)
+            ) return;
+
+            loadRoom();
+        }
+    );
+    
 
     // Support an already-restored authenticated session.
     const savedUser = sessionStorage.getItem("user");

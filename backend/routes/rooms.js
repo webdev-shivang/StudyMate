@@ -152,6 +152,16 @@ router.post("/join", async (req, res) => {
             });
         }
 
+        // Notify existing room members about the membership change.
+        const io = req.app.get("io");
+
+        io?.to(`study-room:${updatedRoom._id}`).emit(
+            "study-room:members-updated",
+            {
+                roomId: updatedRoom._id.toString()
+            }
+        );
+
         return res.status(200).json({
             success: true,
             message: "Joined study room successfully",
@@ -183,9 +193,9 @@ router.get("/me", async (req, res) => {
         }).populate("members", "displayName email");
 
         if (!room) {
-            return res.status(404).json({
-                success: false,
-                message: "You do not belong to a study room"
+            return res.status(200).json({
+                success: true,
+                room: null
             });
         }
 

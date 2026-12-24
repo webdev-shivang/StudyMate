@@ -99,6 +99,33 @@
         listen("roadmap:progress-updated", (data) => {
             window.dispatchEvent(new CustomEvent("studymate:roadmap-progress", { detail: data }));
         });
+
+        listen("study-room:members-updated", (data) => {
+            window.dispatchEvent(new CustomEvent(
+                "studymate:room-members-updated",
+                { detail: data }
+            ));
+        });
+
+    }
+
+    function joinStudyMateRoom() {
+        return new Promise((resolve, reject) => {
+            if (!socket?.connected) {
+                reject(new Error("Socket connection is not ready"));
+                return;
+            }
+
+            socket.emit("study-room:join", (response) => {
+                if (response?.success) {
+                    resolve(response);
+                } else {
+                    reject(new Error(
+                        response?.message || "Failed to join study room"
+                    ));
+                }
+            });
+        });
     }
 
     function disconnectStudyMateSocket() {
@@ -116,4 +143,5 @@
 
     window.connectStudyMateSocket = connectStudyMateSocket;
     window.disconnectStudyMateSocket = disconnectStudyMateSocket;
+    window.joinStudyMateRoom = joinStudyMateRoom;    
 })();

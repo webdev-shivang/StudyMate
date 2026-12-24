@@ -176,6 +176,11 @@
     async function loadMessages() {
         if (!authenticated) return;
 
+        if (!window.studyMateRoom) {
+            loadingMessages = false;
+            renderMessages();
+            return;
+        }
         const requestId = ++chatRequestId;
         const requestGeneration = window.studyMateAuthGeneration;
         const requestUserId = getCurrentUserId();
@@ -358,7 +363,6 @@
         renderMessages();
         updateConnectionStatus();
 
-        loadMessages();
     });
 
     window.addEventListener("studymate:logged-out", () => {
@@ -385,6 +389,25 @@
         updateConnectionStatus();
         loadMessages();
     });
+
+    window.addEventListener("studymate:room-state-changed", (event) => {
+        if (!authenticated) return;
+
+        if (!event.detail?.room) {
+            chatRequestId++;
+            loadingMessages = false;
+            messagesById.clear();
+            renderMessages();
+            updateConnectionStatus();
+            return;
+        }
+
+        updateConnectionStatus();
+
+        if (window.studyMateSocketReady) {
+            loadMessages();
+        }
+    });   
 
     window.addEventListener("studymate:socket-connecting", updateConnectionStatus);
     window.addEventListener("studymate:socket-disconnected", updateConnectionStatus);
