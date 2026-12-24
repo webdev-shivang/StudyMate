@@ -392,6 +392,43 @@
                   <span id="roadmap-task-count"></span>
                 </div>
 
+                <!-- Roadmap search and filters -->
+                <div class="roadmap-controls">
+                  <input
+                    type="search"
+                    id="roadmap-search"
+                    placeholder="Search problems..."
+                    aria-label="Search roadmap problems"
+                    autocomplete="off"
+                  />
+
+                  <select
+                    id="roadmap-difficulty-filter"
+                    aria-label="Filter problems by difficulty"
+                  >
+                    <option value="all">All difficulties</option>
+                    <option value="Easy">Easy</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+
+                  <select
+                    id="roadmap-status-filter"
+                    aria-label="Filter problems by completion status"
+                  >
+                    <option value="all">All problems</option>
+                    <option value="completed">Completed</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                </div>
+
+                <!-- Topic progress -->
+                <div
+                  id="roadmap-topic-progress"
+                  class="roadmap-topic-progress"
+                  aria-live="polite"
+                ></div>
+
                 <div id="roadmap-task-list">
                   <p>Select a topic to view its problems.</p>
                 </div>

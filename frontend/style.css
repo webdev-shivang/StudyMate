@@ -1,6 +1,5 @@
-/* =========================================================
-   1. DESIGN TOKENS
-   ========================================================= */
+
+/* 1. Design tokens */
 
 :root {
     /* Colors */
@@ -69,10 +68,7 @@
     --transition-slow: 0.3s ease;
 }
 
-
-/* =========================================================
-   2. RESET AND GLOBAL STYLES
-   ========================================================= */
+/* 2. Reset and global styles */
 
 *,
 *::before,
@@ -137,10 +133,7 @@ svg {
     border: 0;
 }
 
-
-/* =========================================================
-   3. ACCESSIBILITY AND INTERACTION
-   ========================================================= */
+/* 3. Accessibility and interaction */
 
 :where(
     a,
@@ -161,10 +154,7 @@ select:disabled {
     opacity: 0.6;
 }
 
-
-/* =========================================================
-   4. COMMON LAYOUT
-   ========================================================= */
+/* 4. Common layout */
 
 .container {
     width: min(100% - 40px, var(--container-width));
@@ -230,10 +220,7 @@ select:disabled {
     font-size: 0.85rem;
 }
 
-
-/* =========================================================
-   5. HEADER AND SERVER STATUS
-   ========================================================= */
+/* 5. Header and server status */
 
 .header {
     background: var(--color-surface);
@@ -282,10 +269,7 @@ select:disabled {
     background: var(--color-danger);
 }
 
-
-/* =========================================================
-   6. DASHBOARD
-   ========================================================= */
+/* 6. Dashboard */
 
 .dashboard {
     padding-top: 60px;
@@ -332,10 +316,7 @@ select:disabled {
     text-align: center;
 }
 
-
-/* =========================================================
-   7. AUTHENTICATION
-   ========================================================= */
+/* 7. Authentication */
 
 .auth-container {
     min-height: 85vh;
@@ -409,10 +390,7 @@ select:disabled {
     font-size: 14px;
 }
 
-
-/* =========================================================
-   8. STUDY PARTNER
-   ========================================================= */
+/* 8. Study partner */
 
 .partner-badge {
     padding: 5px 10px;
@@ -494,10 +472,7 @@ select:disabled {
     min-height: 220px;
 }
 
-
-/* =========================================================
-   9. STUDY ROADMAP
-   ========================================================= */
+/* 9. Study roadmap */
 
 .roadmap-progress-overview {
     display: grid;
@@ -612,6 +587,47 @@ select:disabled {
     font-size: 0.78rem;
 }
 
+/* Roadmap search and filters */
+.roadmap-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(130px, auto));
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+}
+
+.roadmap-controls input,
+.roadmap-controls select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.84rem;
+    transition:
+        border-color var(--transition-normal),
+        box-shadow var(--transition-normal);
+}
+
+.roadmap-controls input::placeholder {
+    color: var(--color-muted);
+}
+
+.roadmap-controls input:focus,
+.roadmap-controls select:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.roadmap-topic-progress {
+    margin-bottom: var(--space-3);
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
 #roadmap-task-list {
     display: flex;
     flex-direction: column;
@@ -698,10 +714,7 @@ select:disabled {
     text-decoration: underline;
 }
 
-
-/* =========================================================
-   10. STUDY SESSION
-   ========================================================= */
+/* 10. Study session */
 
 .session-panel {
     display: flex;
@@ -809,10 +822,7 @@ select:disabled {
     font-weight: 600;
 }
 
-
-/* =========================================================
-   11. STREAK AND CALENDAR
-   ========================================================= */
+/* 11. Streak and calendar */
 
 .streak-panel {
     display: flex;
@@ -1012,10 +1022,7 @@ select:disabled {
     margin-top: 12px;
 }
 
-
-/* =========================================================
-   12. CHAT
-   ========================================================= */
+/* 12. Chat */
 
 .chat-panel {
     grid-column: 1 / -1;
@@ -1138,10 +1145,7 @@ select:disabled {
     font-size: 13px;
 }
 
-
-/* =========================================================
-   13. RESPONSIVE LAYOUT
-   ========================================================= */
+/* 13. Responsive layout */
 
 /* Tablet */
 @media (min-width: 651px) and (max-width: 900px) {
@@ -1164,6 +1168,10 @@ select:disabled {
 
     .roadmap-progress-overview {
         gap: var(--space-3);
+    }
+
+    .roadmap-controls {
+        grid-template-columns: minmax(0, 1fr) repeat(2, minmax(110px, auto));
     }
 
     .chat-messages {
@@ -1223,6 +1231,14 @@ select:disabled {
         flex-direction: column;
     }
 
+    .roadmap-controls {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .roadmap-controls input {
+        grid-column: 1 / -1;
+    }
+
     .chat-messages {
         height: 300px;
     }
@@ -1258,6 +1274,14 @@ select:disabled {
     .streak-calendar .calendar-day {
         height: 35px;
         font-size: 12px;
+    }
+
+    .roadmap-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .roadmap-controls input {
+        grid-column: auto;
     }
 }
 
@@ -1297,10 +1321,7 @@ select:disabled {
     }
 }
 
-
-/* =========================================================
-   14. REDUCED MOTION
-   ========================================================= */
+/* 14. Reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
     *,
