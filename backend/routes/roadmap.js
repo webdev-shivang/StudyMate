@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mongoose = require("mongoose");
 
@@ -11,14 +10,17 @@ const authenticateToken = require("../middleware/auth");
 
 const router = express.Router();
 
+const ROADMAP_ID = "striver-a2z";
+
 router.use(authenticateToken);
 
 // GET /api/roadmap
-// Retrieve the complete roadmap.
+// Retrieve the complete Striver A2Z roadmap.
 router.get("/", async (req, res) => {
     try {
-        const tasks = await RoadmapTask.find()
-            .sort({ topic: 1, order: 1 });
+        const tasks = await RoadmapTask.find({
+            roadmap: ROADMAP_ID
+        }).sort({ topic: 1, order: 1 });
 
         return res.status(200).json({
             success: true,
@@ -37,10 +39,13 @@ router.get("/", async (req, res) => {
 });
 
 // GET /api/roadmap/topics
-// Retrieve unique topic names.
+// Retrieve unique Striver A2Z topic names.
 router.get("/topics", async (req, res) => {
     try {
-        const topics = await RoadmapTask.distinct("topic");
+        const topics = await RoadmapTask.distinct(
+            "topic",
+            { roadmap: ROADMAP_ID }
+        );
 
         return res.status(200).json({
             success: true,
@@ -64,8 +69,9 @@ router.get("/topics/:topic", async (req, res) => {
         const topic = req.params.topic.trim();
 
         const tasks = await RoadmapTask.find({
+            roadmap: ROADMAP_ID,
             topic: {
-                $regex: `^${topic}$`,
+                $regex: `^${topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
                 $options: "i"
             }
         }).sort({ order: 1 });
@@ -108,7 +114,10 @@ router.patch("/progress/:taskId", async (req, res) => {
             });
         }
 
-        const task = await RoadmapTask.findById(taskId);
+        const task = await RoadmapTask.findOne({
+            _id: taskId,
+            roadmap: ROADMAP_ID
+        });
 
         if (!task) {
             return res.status(404).json({
@@ -117,13 +126,11 @@ router.patch("/progress/:taskId", async (req, res) => {
             });
         }
 
-        // Check previous completion state.
         const existingProgress = await TaskProgress.findOne({
             user: req.userId,
             task: taskId
         });
 
-        // Update or create progress.
         const progress = await TaskProgress.findOneAndUpdate(
             {
                 user: req.userId,
@@ -143,7 +150,6 @@ router.patch("/progress/:taskId", async (req, res) => {
             }
         );
 
-        
         const room = await StudyRoom.findOne({
             members: req.userId
         });
@@ -151,8 +157,6 @@ router.patch("/progress/:taskId", async (req, res) => {
         const io = req.app.get("io");
 
         if (room && io) {
-            // Broadcast every progress change, including completion
-            // and uncompletion, to both room members.
             io.to(`study-room:${room._id}`).emit(
                 "roadmap:progress-updated",
                 {
@@ -188,7 +192,6 @@ router.patch("/progress/:taskId", async (req, res) => {
             }
         }
 
-
         return res.status(200).json({
             success: true,
             message: "Task progress updated",
@@ -206,17 +209,27 @@ router.patch("/progress/:taskId", async (req, res) => {
 });
 
 // GET /api/roadmap/progress/me
-// Retrieve the logged-in user's progress.
+// Retrieve the logged-in user's Striver A2Z progress.
 router.get("/progress/me", async (req, res) => {
     try {
-        const progress = await TaskProgress.find({
-            user: req.userId
-        }).populate("task");
+        const roadmapTasks = await RoadmapTask.find({
+            roadmap: ROADMAP_ID
+        }).select("_id");
 
-        const totalTasks = await RoadmapTask.countDocuments();
+        const taskIds = roadmapTasks.map(task => task._id);
+
+        const progress = await TaskProgress.find({
+            user: req.userId,
+            task: { $in: taskIds }
+        }).populate({
+            path: "task",
+            match: { roadmap: ROADMAP_ID }
+        });
+
+        const totalTasks = taskIds.length;
 
         const completedTasks = progress.filter(
-            item => item.completed
+            item => item.completed && item.task
         ).length;
 
         return res.status(200).json({
@@ -245,7 +258,7 @@ router.get("/progress/me", async (req, res) => {
 });
 
 // GET /api/roadmap/progress/partner
-// Retrieve the other member's progress.
+// Retrieve the other member's Striver A2Z progress.
 router.get("/progress/partner", async (req, res) => {
     try {
         const room = await StudyRoom.findOne({
@@ -260,7 +273,7 @@ router.get("/progress/partner", async (req, res) => {
         }
 
         const partner = room.members.find(
-            member => member._id.toString() !== req.userId
+            member => member._id.toString() !== String(req.userId)
         );
 
         if (!partner) {
@@ -270,14 +283,24 @@ router.get("/progress/partner", async (req, res) => {
             });
         }
 
-        const progress = await TaskProgress.find({
-            user: partner._id
-        }).populate("task");
+        const roadmapTasks = await RoadmapTask.find({
+            roadmap: ROADMAP_ID
+        }).select("_id");
 
-        const totalTasks = await RoadmapTask.countDocuments();
+        const taskIds = roadmapTasks.map(task => task._id);
+
+        const progress = await TaskProgress.find({
+            user: partner._id,
+            task: { $in: taskIds }
+        }).populate({
+            path: "task",
+            match: { roadmap: ROADMAP_ID }
+        });
+
+        const totalTasks = taskIds.length;
 
         const completedTasks = progress.filter(
-            item => item.completed
+            item => item.completed && item.task
         ).length;
 
         return res.status(200).json({
