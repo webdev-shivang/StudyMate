@@ -10,9 +10,9 @@ const router = express.Router();
 // All room routes require authentication.
 router.use(authenticateToken);
 
-// Generate an 8-character invite code.
+// Generate a 128-bit invite code.
 function generateInviteCode() {
-    return crypto.randomBytes(4).toString("hex").toUpperCase();
+    return crypto.randomBytes(16).toString("hex").toUpperCase();
 }
 
 // POST /api/rooms

@@ -10,6 +10,13 @@ const { JWT_SECRET, JWT_EXPIRES_IN } = require("../config");
 const router = express.Router();
 
 
+// bcrypt only processes the first 72 bytes; reject passwords outside its safe range.
+function validatePassword(password) {
+    if (typeof password !== "string") return false;
+    const byteLength = Buffer.byteLength(password, "utf8");
+    return byteLength >= 8 && byteLength <= 72;
+}
+
 // Generate authentication token
 function generateToken(userId) {
     return jwt.sign(
@@ -56,10 +63,10 @@ router.post("/register", async (req, res) => {
             });
         }
 
-        if (password.length < 8) {
+        if (!validatePassword(password)) {
             return res.status(400).json({
                 success: false,
-                message: "Password must contain at least 8 characters"
+                message: "Password must contain 8-72 UTF-8 bytes"
             });
         }
 
@@ -125,6 +132,13 @@ router.post("/login", async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Email and password are required"
+            });
+        }
+
+        if (!validatePassword(password)) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must contain 8-72 UTF-8 bytes"
             });
         }
 

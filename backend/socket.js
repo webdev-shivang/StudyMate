@@ -3,7 +3,7 @@ const StudySession = require("./models/StudySession");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 
-const { JWT_SECRET } = require("./config");
+const { JWT_SECRET, CLIENT_URL } = require("./config");
 const StudyRoom = require("./models/StudyRoom");
 
 // Map<roomId, Map<userId, activeSocketCount>>
@@ -15,12 +15,27 @@ const pendingSessionPauses = new Map();
 const RECONNECT_GRACE_PERIOD_MS = 60 * 1000;
 
 function initializeSocket(server) {
-    const io = new Server(server, {
-        cors: {
-            origin: process.env.CLIENT_URL || "http://localhost:3000",
-            methods: ["GET", "POST"]
+    // Same-origin deployments do not need a separate CORS policy.
+// For separately hosted frontends, CLIENT_URL explicitly
+// allowlists the frontend origin.
+    const socketOptions = CLIENT_URL
+        ? {
+            cors: {
+                origin: CLIENT_URL,
+                methods: ["GET", "POST"]
+            }
         }
+        : {};
+
+    const io = new Server(server, {
+        ...socketOptions,
+        maxHttpBufferSize: 16 * 1024
     });
+
+    // Per-user sliding window: timestamps are pruned on every chat attempt.
+    const chatMessageTimestamps = new Map();
+    const CHAT_RATE_WINDOW_MS = 60 * 1000;
+    const CHAT_RATE_LIMIT = 20;
 
     function scheduleSessionPause(roomId, userId) {
         const pauseKey = `${roomId}:${userId}`;
@@ -97,13 +112,33 @@ function initializeSocket(server) {
             const ack = typeof acknowledge === "function" ? acknowledge : () => {};
 
             try {
-                const content = typeof payload?.content === "string"
+                const isPlainObject = payload !== null &&
+                    typeof payload === "object" &&
+                    !Array.isArray(payload) &&
+                    (Object.getPrototypeOf(payload) === Object.prototype ||
+                        Object.getPrototypeOf(payload) === null);
+                const content = isPlainObject && typeof payload.content === "string"
                     ? payload.content.trim()
                     : "";
 
-                if (!content || content.length > 2000) {
+                if (!isPlainObject || content.length < 1 || content.length > 2000) {
                     return ack({ success: false, message: "Message must contain 1-2000 characters" });
                 }
+
+                const userKey = String(socket.userId);
+                const now = Date.now();
+                // Opportunistically prune all expired users to keep the map bounded.
+                for (const [key, timestamps] of chatMessageTimestamps) {
+                    const active = timestamps.filter(timestamp => now - timestamp < CHAT_RATE_WINDOW_MS);
+                    if (active.length) chatMessageTimestamps.set(key, active);
+                    else chatMessageTimestamps.delete(key);
+                }
+                const userTimestamps = chatMessageTimestamps.get(userKey) || [];
+                if (userTimestamps.length >= CHAT_RATE_LIMIT) {
+                    return ack({ success: false, message: "Too many messages. Please try again later." });
+                }
+                userTimestamps.push(now);
+                chatMessageTimestamps.set(userKey, userTimestamps);
 
                 const { roomId, userId } = socket.data;
                 if (!roomId || !userId || !socket.rooms.has(`study-room:${roomId}`)) {
@@ -165,6 +200,9 @@ function initializeSocket(server) {
         });
 
         socket.on("disconnect", () => {
+            if (!socket.data.presenceRegistered) return;
+            socket.data.presenceRegistered = false;
+
             const { roomId, userId } = socket.data;
             if (!roomId || !userId) return;
 
@@ -196,7 +234,19 @@ function initializeSocket(server) {
         });
     });
 
-    async function joinStudyRoom(socket) {
+    function joinStudyRoom(socket) {
+        if (socket.data.presenceRegistered) return Promise.resolve();
+        if (socket.data.joinPromise) return socket.data.joinPromise;
+
+        socket.data.joinPromise = performJoinStudyRoom(socket)
+            .finally(() => {
+                socket.data.joinPromise = null;
+            });
+        return socket.data.joinPromise;
+    }
+
+    async function performJoinStudyRoom(socket) {
+        if (socket.data.presenceRegistered) return;
         const room = await StudyRoom.findOne({ members: socket.userId });
 
         if (!room || !socket.connected) {
@@ -240,6 +290,7 @@ function initializeSocket(server) {
         const members = roomPresence.get(roomId);
         const previousCount = members.get(userId) || 0;
         members.set(userId, previousCount + 1);
+        socket.data.presenceRegistered = true;
 
         if (previousCount === 0) {
             io.to(socketRoom).emit("presence:updated", { userId, status: "online" });

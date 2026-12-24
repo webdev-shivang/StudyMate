@@ -1,98 +1,114 @@
-
 const connectDB = require("./database");
-const express = require("express");
 const http = require("http");
+const mongoose = require("mongoose");
+
+const app = require("./app");
 const initializeSocket = require("./socket");
-const path = require("path");
+const { PORT, NODE_ENV } = require("./config");
 
-const { PORT } = require("./config");
 
-const healthRoutes = require("./routes/health");
-const authRoutes = require("./routes/auth");
-const roomRoutes = require("./routes/rooms");
-const roadmapRoutes = require("./routes/roadmap");
-const dashboardRoutes = require("./routes/dashboard");
-const statusRoutes = require("./routes/status");
-const activityRoutes = require("./routes/activity");
-const chatRoutes = require("./routes/chat");
-const sessionRoutes = require("./routes/sessions");
-const StudySession = require("./models/StudySession");
-
-const app = express();
 const httpServer = http.createServer(app);
 
-// Middleware
-app.use(express.json());
-
-// API routes
-app.use("/api", healthRoutes);
-app.use("/api/auth", authRoutes);
-app.use("/api/rooms", roomRoutes);
-app.use("/api/roadmap", roadmapRoutes);
-app.use("/api/dashboard", dashboardRoutes);
-app.use("/api/status", statusRoutes);
-app.use("/api/activity", activityRoutes);
-app.use("/api/chat", chatRoutes);
-app.use("/api/sessions", sessionRoutes);
-
-// Initialize Socket.IO
-const io = initializeSocket(httpServer);
-
-// Make Socket.IO accessible inside Express routes.
-app.set("io", io);
-
-// Handle unknown API endpoints.
-app.use("/api", (req, res) => {
-    res.status(404).json({
-        success: false,
-        message: "API endpoint not found"
-    });
-});
-
-// Serve frontend.
-app.use(express.static(
-    path.join(__dirname, "../frontend")
-));
-
-async function recoverInterruptedSessions() {
-    try {
-        const pausedAt = new Date();
-
-        const result = await StudySession.updateMany(
-            {
-                endedAt: null,
-                pausedAt: null
-            },
-            {
-                $set: {
-                    pausedAt
-                }
-            }
-        );
-
-        console.log(
-            `Session recovery completed: ${result.modifiedCount} interrupted session(s) paused.`
-        );
-
-    } catch (error) {
-        console.error("Session recovery failed:", error);
-        throw error;
-    }
+// Reverse proxy configuration for production hosting.
+if (NODE_ENV === "production") {
+    app.set("trust proxy", 1);
 }
 
-// Start server.
+// Initialize Socket.IO.
+const io = initializeSocket(httpServer);
+
+// Make Socket.IO accessible to Express routes.
+app.set("io", io);
+
+// Recover sessions interrupted by server shutdown.
+async function recoverInterruptedSessions() {
+    console.warn(
+        "Session recovery is disabled: instance-aware recovery must be implemented before re-enabling it; a global update could pause sessions owned by other instances."
+    );
+}
+
+
+// Graceful shutdown management.
+let isShuttingDown = false;
+
+function shutdown(signal) {
+    if (isShuttingDown) return;
+
+    isShuttingDown = true;
+
+    console.log(
+        `${signal} received. Gracefully shutting down StudyMate...`
+    );
+
+    const forceShutdownTimer = setTimeout(() => {
+        console.error(
+            "Graceful shutdown timed out. Forcing process exit."
+        );
+
+        process.exit(1);
+    }, 15000);
+
+    forceShutdownTimer.unref();
+
+    // Close Socket.IO connections and the attached HTTP server.
+    io.close(async (closeError) => {
+        try {
+            if (closeError) {
+                console.error(
+                    "Socket.IO shutdown error:",
+                    closeError
+                );
+            }
+
+            // Close MongoDB connection after the server stops.
+            await mongoose.disconnect();
+
+            clearTimeout(forceShutdownTimer);
+
+            console.log("StudyMate shutdown complete.");
+
+            process.exit(closeError ? 1 : 0);
+        } catch (error) {
+            console.error(
+                "Error during database shutdown:",
+                error
+            );
+
+            process.exit(1);
+        }
+    });
+}
+
+// Register operating-system shutdown handlers.
+process.on("SIGTERM", () => {
+    shutdown("SIGTERM");
+});
+
+process.on("SIGINT", () => {
+    shutdown("SIGINT");
+});
+
+// Start application.
 async function startServer() {
     try {
+        // Establish MongoDB connection first.
         await connectDB();
 
+        // Recover interrupted sessions.
         await recoverInterruptedSessions();
 
+        // Start HTTP and Socket.IO server.
         httpServer.listen(PORT, () => {
-            console.log(`StudyMate server running on port ${PORT}`);
+            console.log(
+                `StudyMate server running on port ${PORT}`
+            );
         });
-
     } catch (error) {
-        console.error("Failed to start StudyMate:", error.message);
+        console.error(
+            "Failed to start StudyMate:",
+            error
+        );
+
         process.exit(1);
     }
 }
