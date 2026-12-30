@@ -1,5 +1,4 @@
-
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const activitySchema = new mongoose.Schema(
     {
@@ -48,9 +47,10 @@ activitySchema.index({
     createdAt: -1
 });
 
+/** Study room activity: status change, topic change or completed task. */
 const Activity = mongoose.model(
     "Activity",
     activitySchema
 );
 
-module.exports = Activity;
+export default Activity;

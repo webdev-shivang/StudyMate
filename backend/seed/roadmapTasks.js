@@ -1,12 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+import mongoose from "mongoose";
 
-require("dotenv").config();
+import { MONGODB_URI } from "../config/env.js";
+import RoadmapTask from "../models/RoadmapTask.js";
+import { getDirname } from "../utils/paths.js";
+import {
+    validateDataset,
+    EXPECTED_RECORD_COUNT
+} from "./validateDataset.js";
 
-const fs = require("fs");
-const path = require("path");
-const mongoose = require("mongoose");
-
-const RoadmapTask = require("../models/RoadmapTask");
-const { MONGODB_URI } = require("../config");
+const __dirname = getDirname(import.meta.url);
 
 const DATASET_PATH = path.join(
     __dirname,
@@ -15,141 +19,9 @@ const DATASET_PATH = path.join(
 );
 
 const ROADMAP_ID = "striver-a2z";
-const EXPECTED_RECORD_COUNT = 474;
 const BATCH_SIZE = 500;
 
-function validateUrl(value, field, sourceId) {
-    if (!value) {
-        return;
-    }
-
-    let parsedUrl;
-
-    try {
-        parsedUrl = new URL(value);
-    } catch {
-        throw new Error(
-            `Invalid ${field} URL for source ID ${sourceId}`
-        );
-    }
-
-    if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-        throw new Error(
-            `Unsupported ${field} URL protocol for source ID ${sourceId}`
-        );
-    }
-}
-
-function validateDataset(records) {
-    if (!Array.isArray(records)) {
-        throw new Error("Dataset must contain a JSON array");
-    }
-
-    if (records.length !== EXPECTED_RECORD_COUNT) {
-        throw new Error(
-            `Expected ${EXPECTED_RECORD_COUNT} records, received ${records.length}`
-        );
-    }
-
-    const sourceIds = new Set();
-
-    for (const record of records) {
-        const {
-            sourceId,
-            title,
-            topic,
-            difficulty,
-            resources
-        } = record;
-
-        if (
-            !Number.isInteger(sourceId) ||
-            sourceId < 1
-        ) {
-            throw new Error(
-                `Invalid source ID: ${sourceId}`
-            );
-        }
-
-        if (sourceIds.has(sourceId)) {
-            throw new Error(
-                `Duplicate source ID: ${sourceId}`
-            );
-        }
-
-        sourceIds.add(sourceId);
-
-        if (
-            typeof title !== "string" ||
-            !title.trim()
-        ) {
-            throw new Error(
-                `Missing problem title for source ID ${sourceId}`
-            );
-        }
-
-        if (
-            typeof topic !== "string" ||
-            !topic.trim()
-        ) {
-            throw new Error(
-                `Missing topic for source ID ${sourceId}`
-            );
-        }
-
-        if (
-            !["Easy", "Medium", "Hard"].includes(difficulty)
-        ) {
-            throw new Error(
-                `Invalid difficulty for source ID ${sourceId}`
-            );
-        }
-
-        if (
-            !resources ||
-            typeof resources !== "object" ||
-            Array.isArray(resources)
-        ) {
-            throw new Error(
-                `Invalid resources for source ID ${sourceId}`
-            );
-        }
-
-        validateUrl(
-            resources.leetcode,
-            "LeetCode",
-            sourceId
-        );
-
-        validateUrl(
-            resources.youtube,
-            "YouTube",
-            sourceId
-        );
-
-        validateUrl(
-            resources.practice,
-            "Practice",
-            sourceId
-        );
-
-        validateUrl(
-            resources.editorial,
-            "Editorial",
-            sourceId
-        );
-    }
-
-    if (sourceIds.size !== EXPECTED_RECORD_COUNT) {
-        throw new Error("Dataset source ID validation failed");
-    }
-
-    return {
-        total: records.length,
-        uniqueIds: sourceIds.size
-    };
-}
-
+/** Turns dataset records into idempotent upsert operations. */
 function buildOperations(records) {
     return records.map(record => {
         const resources = {
@@ -198,6 +70,10 @@ function buildOperations(records) {
     });
 }
 
+/**
+ * Validates the dataset and upserts it into MongoDB.
+ * With `--dry-run`, only validates.
+ */
 async function seedRoadmap() {
     let connected = false;
 

@@ -1,5 +1,4 @@
-
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const taskProgressSchema = new mongoose.Schema(
     {
@@ -35,9 +34,10 @@ taskProgressSchema.index(
     { unique: true }
 );
 
+/** A user's completion state for one roadmap task. */
 const TaskProgress = mongoose.model(
     "TaskProgress",
     taskProgressSchema
 );
 
-module.exports = TaskProgress;
+export default TaskProgress;

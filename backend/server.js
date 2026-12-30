@@ -1,11 +1,12 @@
-const connectDB = require("./database");
-const http = require("http");
-const mongoose = require("mongoose");
+import http from "node:http";
+import mongoose from "mongoose";
 
-const app = require("./app");
-const initializeSocket = require("./socket");
-const { PORT, NODE_ENV } = require("./config");
+import connectDB from "./config/database.js";
+import app from "./app.js";
+import initializeSocket from "./sockets/index.js";
+import { PORT, NODE_ENV } from "./config/env.js";
 
+const SHUTDOWN_TIMEOUT_MS = 15000;
 
 const httpServer = http.createServer(app);
 
@@ -14,23 +15,26 @@ if (NODE_ENV === "production") {
     app.set("trust proxy", 1);
 }
 
-// Initialize Socket.IO.
 const io = initializeSocket(httpServer);
 
 // Make Socket.IO accessible to Express routes.
 app.set("io", io);
 
-// Recover sessions interrupted by server shutdown.
+/** Placeholder: session recovery after a restart is intentionally disabled. */
 async function recoverInterruptedSessions() {
     console.warn(
         "Session recovery is disabled: instance-aware recovery must be implemented before re-enabling it; a global update could pause sessions owned by other instances."
     );
 }
 
-
-// Graceful shutdown management.
 let isShuttingDown = false;
 
+/**
+ * Closes Socket.IO, the HTTP server and MongoDB, then exits.
+ * Forces an exit if this takes too long.
+ *
+ * @param {string} signal Signal that triggered the shutdown.
+ */
 function shutdown(signal) {
     if (isShuttingDown) return;
 
@@ -46,7 +50,7 @@ function shutdown(signal) {
         );
 
         process.exit(1);
-    }, 15000);
+    }, SHUTDOWN_TIMEOUT_MS);
 
     forceShutdownTimer.unref();
 
@@ -79,7 +83,6 @@ function shutdown(signal) {
     });
 }
 
-// Register operating-system shutdown handlers.
 process.on("SIGTERM", () => {
     shutdown("SIGTERM");
 });
@@ -88,16 +91,13 @@ process.on("SIGINT", () => {
     shutdown("SIGINT");
 });
 
-// Start application.
+/** Connects to MongoDB, then starts listening. */
 async function startServer() {
     try {
-        // Establish MongoDB connection first.
         await connectDB();
 
-        // Recover interrupted sessions.
         await recoverInterruptedSessions();
 
-        // Start HTTP and Socket.IO server.
         httpServer.listen(PORT, () => {
             console.log(
                 `StudyMate server running on port ${PORT}`

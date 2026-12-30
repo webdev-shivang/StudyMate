@@ -1,8 +1,14 @@
-const jwt = require("jsonwebtoken");
+import jwt from "jsonwebtoken";
 
-const { JWT_SECRET } = require("../config");
+import { JWT_SECRET } from "../config/env.js";
 
-function authenticateToken(req, res, next) {
+/**
+ * Requires a valid `Authorization: Bearer <token>` header and
+ * sets `req.userId` from the token. Responds with 401 otherwise.
+ *
+ * @type {import("express").RequestHandler}
+ */
+export default function authenticateToken(req, res, next) {
     const authHeader = req.headers.authorization;
 
     const token = authHeader?.startsWith("Bearer ")
@@ -30,5 +36,3 @@ function authenticateToken(req, res, next) {
         });
     }
 }
-
-module.exports = authenticateToken;

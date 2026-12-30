@@ -1,5 +1,4 @@
-
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const messageSchema = new mongoose.Schema(
     {
@@ -31,6 +30,7 @@ const messageSchema = new mongoose.Schema(
 // Efficient chronological retrieval of messages within a room.
 messageSchema.index({ room: 1, createdAt: -1 });
 
+/** Chat message sent inside a study room. */
 const Message = mongoose.model("Message", messageSchema);
 
-module.exports = Message;
+export default Message;

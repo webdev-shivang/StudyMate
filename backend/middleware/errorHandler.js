@@ -1,5 +1,10 @@
-
-function errorHandler(error, req, res, next) {
+/**
+ * Central Express error handler. Returns a JSON error response and
+ * hides internal details for server errors in production.
+ *
+ * @type {import("express").ErrorRequestHandler}
+ */
+export default function errorHandler(error, req, res, next) {
     if (res.headersSent) {
         return next(error);
     }
@@ -41,5 +46,3 @@ function errorHandler(error, req, res, next) {
             : {})
     });
 }
-
-module.exports = errorHandler;

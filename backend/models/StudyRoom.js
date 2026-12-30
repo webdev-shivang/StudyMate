@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const studyRoomSchema = new mongoose.Schema(
     {
@@ -34,9 +34,10 @@ studyRoomSchema.index(
     { unique: true }
 );
 
+/** Invite-code study room. A user can belong to only one room. */
 const StudyRoom = mongoose.model(
     "StudyRoom",
     studyRoomSchema
 );
 
-module.exports = StudyRoom;
+export default StudyRoom;

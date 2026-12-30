@@ -1,0 +1,198 @@
+import crypto from "node:crypto";
+
+import StudyRoom from "../models/StudyRoom.js";
+import { emitToStudyRoom } from "../services/realtime.service.js";
+
+/** @returns {string} A random 8-character (32-bit) invite code. */
+function generateInviteCode() {
+    return crypto.randomBytes(4).toString("hex").toUpperCase();
+}
+
+/** POST /api/rooms - creates a study room for the user. */
+export async function createRoom(req, res) {
+    try {
+        const existingRoom = await StudyRoom.findOne({
+            members: req.userId
+        });
+
+        if (existingRoom) {
+            return res.status(409).json({
+                success: false,
+                message: "You already belong to a study room"
+            });
+        }
+
+        // Retry if an invite code happens to collide.
+        let room;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                const inviteCode = generateInviteCode();
+
+                room = await StudyRoom.create({
+                    createdBy: req.userId,
+                    members: [req.userId],
+                    inviteCode
+                });
+
+                break;
+            } catch (error) {
+                const inviteCodeCollision =
+                    error.code === 11000 &&
+                    error.keyPattern?.inviteCode;
+
+                if (!inviteCodeCollision) {
+                    throw error;
+                }
+            }
+        }
+
+        if (!room) {
+            return res.status(500).json({
+                success: false,
+                message: "Could not generate a unique invite code"
+            });
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: "Study room created successfully",
+            room
+        });
+
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "You already belong to a study room"
+            });
+        }
+
+        console.error("Create room error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to create study room"
+        });
+    }
+}
+
+/** POST /api/rooms/join - joins a room (maximum 2 members) by invite code. */
+export async function joinRoom(req, res) {
+    try {
+        const inviteCode = req.body.inviteCode
+            ?.trim()
+            .toUpperCase();
+
+        if (!inviteCode) {
+            return res.status(400).json({
+                success: false,
+                message: "Invite code is required"
+            });
+        }
+
+        const room = await StudyRoom.findOne({ inviteCode });
+
+        if (!room) {
+            return res.status(404).json({
+                success: false,
+                message: "Invalid invite code"
+            });
+        }
+
+        const isMember = room.members.some(
+            memberId => memberId.toString() === req.userId
+        );
+
+        if (isMember) {
+            return res.status(409).json({
+                success: false,
+                message: "You are already a member of this room"
+            });
+        }
+
+        if (room.members.length >= 2) {
+            return res.status(409).json({
+                success: false,
+                message: "This study room is full"
+            });
+        }
+
+        // Atomic update: only add the user if the room
+        // still has space and they are not already a member.
+        const updatedRoom = await StudyRoom.findOneAndUpdate(
+            {
+                _id: room._id,
+                members: { $ne: req.userId },
+                $expr: {
+                    $lt: [{ $size: "$members" }, 2]
+                }
+            },
+            {
+                $addToSet: { members: req.userId }
+            },
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        );
+
+        if (!updatedRoom) {
+            return res.status(409).json({
+                success: false,
+                message: "Room is no longer available to join"
+            });
+        }
+
+        // Notify existing room members about the membership change.
+        emitToStudyRoom(
+            req.app.get("io"),
+            updatedRoom._id,
+            "study-room:members-updated",
+            { roomId: updatedRoom._id.toString() }
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Joined study room successfully",
+            room: updatedRoom
+        });
+
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "You already belong to another study room"
+            });
+        }
+
+        console.error("Join room error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to join study room"
+        });
+    }
+}
+
+/** GET /api/rooms/me - returns the user's room, or `room: null`. */
+export async function getMyRoom(req, res) {
+    try {
+        const room = await StudyRoom.findOne({
+            members: req.userId
+        }).populate("members", "displayName email");
+
+        return res.status(200).json({
+            success: true,
+            room: room || null
+        });
+
+    } catch (error) {
+        console.error("Get room error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to retrieve study room"
+        });
+    }
+}

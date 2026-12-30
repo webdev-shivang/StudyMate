@@ -1,14 +1,8 @@
-
-const {
-    test,
-    before,
-    after
-} = require("node:test");
-
-const assert = require("node:assert/strict");
-const request = require("supertest");
-const mongoose = require("mongoose");
-const crypto = require("node:crypto");
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import request from "supertest";
+import mongoose from "mongoose";
 
 // --------------------------------------------------
 // TEST ENVIRONMENT
@@ -38,11 +32,12 @@ process.env.JWT_SECRET =
 
 process.env.JWT_EXPIRES_IN = "1h";
 
-// Import actual application and models.
-const app = require("../app");
+// Import the application and models. These must be dynamic imports: static
+// imports run before the lines above, so the app would load without them.
+const { default: app } = await import("../app.js");
 
-const User = require("../models/User");
-const StudyRoom = require("../models/StudyRoom");
+const { default: User } = await import("../models/User.js");
+const { default: StudyRoom } = await import("../models/StudyRoom.js");
 
 // --------------------------------------------------
 // TEST DATA

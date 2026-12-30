@@ -1,5 +1,4 @@
-
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const roadmapTaskSchema = new mongoose.Schema(
     {
@@ -125,9 +124,10 @@ roadmapTaskSchema.index(
     { roadmap: 1, topic: 1, order: 1 }
 );
 
+/** One problem in a study roadmap, with topic hierarchy and resource links. */
 const RoadmapTask = mongoose.model(
     "RoadmapTask",
     roadmapTaskSchema
 );
 
-module.exports = RoadmapTask;
+export default RoadmapTask;

@@ -1,5 +1,4 @@
-
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const studySessionSchema = new mongoose.Schema(
     {
@@ -59,9 +58,10 @@ studySessionSchema.index({
     startedAt: -1
 });
 
+/** Timed study session. A user can have only one unfinished session. */
 const StudySession = mongoose.model(
     "StudySession",
     studySessionSchema
 );
 
-module.exports = StudySession;
+export default StudySession;
